@@ -19,7 +19,11 @@ use std::sync::{
     Mutex,
 };
 
-use solana_sdk::{account::Account as SolanaAccount, signature::{Keypair, Signer}, transaction::Transaction};
+use solana_sdk::{
+    account::Account as SolanaAccount,
+    signature::{Keypair, Signer},
+    transaction::Transaction,
+};
 
 use apexco_profit_guard::{
     MixedRouteOrder, METEORA_BIN_ARRAY_DISCRIMINATOR, METEORA_BITMAP_DISCRIMINATOR,
@@ -253,14 +257,7 @@ fn mock_orca(_program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pro
     let fee_seed: [u8; 2] = whirlpool_data[43..45].try_into().unwrap();
     let bump = [whirlpool_data[40]];
     drop(whirlpool_data);
-    let signer_seeds: &[&[u8]] = &[
-        b"whirlpool",
-        &config,
-        &mint_a,
-        &mint_b,
-        &fee_seed,
-        &bump,
-    ];
+    let signer_seeds: &[&[u8]] = &[b"whirlpool", &config, &mint_a, &mint_b, &fee_seed, &bump];
     transfer_tokens_signed(
         &accounts[0],
         vault_out,
@@ -317,7 +314,8 @@ async fn setup(fault: FixtureFault) -> (ProgramTestContext, Fixtures) {
     let canonical_reserve_x = Pubkey::find_program_address(
         &[lb_pair.as_ref(), WRAPPED_SOL_MINT.as_ref()],
         &METEORA_DLMM_PROGRAM_ID,
-    ).0;
+    )
+    .0;
     let meteora_reserve_x = if matches!(fault, FixtureFault::BadMeteoraReservePda) {
         Pubkey::new_unique()
     } else {
@@ -326,7 +324,8 @@ async fn setup(fault: FixtureFault) -> (ProgramTestContext, Fixtures) {
     let meteora_reserve_y = Pubkey::find_program_address(
         &[lb_pair.as_ref(), intermediate_mint.as_ref()],
         &METEORA_DLMM_PROGRAM_ID,
-    ).0;
+    )
+    .0;
     let orca_vault_a = Pubkey::new_unique();
     let orca_vault_b = Pubkey::new_unique();
     let whirlpools_config = Pubkey::new_unique();
@@ -363,7 +362,10 @@ async fn setup(fault: FixtureFault) -> (ProgramTestContext, Fixtures) {
         orca_vault_a,
         token_account(intermediate_mint, orca_whirlpool, 10_000),
     );
-    test.add_account(orca_vault_b, token_account(base_mint, orca_whirlpool, 10_000));
+    test.add_account(
+        orca_vault_b,
+        token_account(base_mint, orca_whirlpool, 10_000),
+    );
 
     let meteora_oracle =
         Pubkey::find_program_address(&[b"oracle", lb_pair.as_ref()], &METEORA_DLMM_PROGRAM_ID).0;

@@ -48,7 +48,10 @@ fn read_cpmm_pubkey(data: &[u8], start: usize) -> Result<Pubkey> {
 }
 
 fn decode_cpmm_pool_state(data: &[u8]) -> Result<CpmmPoolStateView> {
-    require!(data.len() == CPMM_POOL_STATE_LEN, GuardError::InvalidCpmmAccount);
+    require!(
+        data.len() == CPMM_POOL_STATE_LEN,
+        GuardError::InvalidCpmmAccount
+    );
     require!(
         data.get(0..8) == Some(&CPMM_POOL_STATE_DISCRIMINATOR),
         GuardError::InvalidCpmmAccount
@@ -96,16 +99,28 @@ fn validate_cpmm_pool<'info>(
     output_token_program: &Pubkey,
     authority: &AccountInfo<'info>,
 ) -> Result<()> {
-    require_keys_eq!(*pool.owner, RAYDIUM_CPMM_PROGRAM_ID, GuardError::InvalidCpmmAccount);
+    require_keys_eq!(
+        *pool.owner,
+        RAYDIUM_CPMM_PROGRAM_ID,
+        GuardError::InvalidCpmmAccount
+    );
     let data = pool.try_borrow_data()?;
     let state = decode_cpmm_pool_state(&data)?;
-    require_keys_eq!(state.amm_config, config.key(), GuardError::InvalidCpmmAccount);
+    require_keys_eq!(
+        state.amm_config,
+        config.key(),
+        GuardError::InvalidCpmmAccount
+    );
     require_keys_eq!(
         pool.key(),
         derive_cpmm_pool_address(&state.amm_config, &state.token_0_mint, &state.token_1_mint),
         GuardError::InvalidCpmmAccount
     );
-    require_keys_eq!(state.observation_key, observation.key(), GuardError::InvalidCpmmAccount);
+    require_keys_eq!(
+        state.observation_key,
+        observation.key(),
+        GuardError::InvalidCpmmAccount
+    );
 
     let direction_matches = (input_mint == &state.token_0_mint
         && output_mint == &state.token_1_mint
@@ -132,12 +147,17 @@ fn validate_cpmm_pool<'info>(
     );
     require!(state.status & 0b100 == 0, GuardError::InvalidCpmmAccount);
 
-    let (expected_authority, expected_bump) = Pubkey::find_program_address(
-        &[RAYDIUM_AUTH_SEED.as_bytes()],
-        &RAYDIUM_CPMM_PROGRAM_ID,
+    let (expected_authority, expected_bump) =
+        Pubkey::find_program_address(&[RAYDIUM_AUTH_SEED.as_bytes()], &RAYDIUM_CPMM_PROGRAM_ID);
+    require_keys_eq!(
+        authority.key(),
+        expected_authority,
+        GuardError::InvalidCpmmAccount
     );
-    require_keys_eq!(authority.key(), expected_authority, GuardError::InvalidCpmmAccount);
-    require!(state.auth_bump == expected_bump, GuardError::InvalidCpmmAccount);
+    require!(
+        state.auth_bump == expected_bump,
+        GuardError::InvalidCpmmAccount
+    );
     Ok(())
 }
 
@@ -174,8 +194,11 @@ fn validate_orca_pool(
         data.len() == 653 && data.get(0..8) == Some(&ORCA_WHIRLPOOL_DISCRIMINATOR),
         GuardError::InvalidOrcaAccount
     );
-    let stored_bump = *data.get(40).ok_or_else(|| error!(GuardError::InvalidOrcaAccount))?;
-    let fee_tier_index_seed: [u8; 2] = data.get(43..45)
+    let stored_bump = *data
+        .get(40)
+        .ok_or_else(|| error!(GuardError::InvalidOrcaAccount))?;
+    let fee_tier_index_seed: [u8; 2] = data
+        .get(43..45)
         .ok_or_else(|| error!(GuardError::InvalidOrcaAccount))?
         .try_into()
         .map_err(|_| error!(GuardError::InvalidOrcaAccount))?;
@@ -230,11 +253,25 @@ fn validate_orca_pool(
         GuardError::InvalidOrcaAccount
     );
     if oracle.owner != &anchor_lang::solana_program::system_program::ID || !oracle.data_is_empty() {
-        require_keys_eq!(*oracle.owner, ORCA_WHIRLPOOL_PROGRAM_ID, GuardError::InvalidOrcaAccount);
+        require_keys_eq!(
+            *oracle.owner,
+            ORCA_WHIRLPOOL_PROGRAM_ID,
+            GuardError::InvalidOrcaAccount
+        );
         let oracle_data = oracle.try_borrow_data()?;
-        require!(oracle_data.len() >= ORCA_ORACLE_LEN, GuardError::InvalidOrcaAccount);
-        require!(oracle_data.get(0..8) == Some(&ORCA_ORACLE_DISCRIMINATOR), GuardError::InvalidOrcaAccount);
-        require_keys_eq!(read_pubkey(&oracle_data, 8)?, pool.key(), GuardError::InvalidOrcaAccount);
+        require!(
+            oracle_data.len() >= ORCA_ORACLE_LEN,
+            GuardError::InvalidOrcaAccount
+        );
+        require!(
+            oracle_data.get(0..8) == Some(&ORCA_ORACLE_DISCRIMINATOR),
+            GuardError::InvalidOrcaAccount
+        );
+        require_keys_eq!(
+            read_pubkey(&oracle_data, 8)?,
+            pool.key(),
+            GuardError::InvalidOrcaAccount
+        );
     }
     Ok((spacing, tick))
 }
@@ -483,13 +520,23 @@ fn validate_meteora_pool(
     let expected_reserve_x = Pubkey::find_program_address(
         &[pool.key().as_ref(), token_x_mint.as_ref()],
         &METEORA_DLMM_PROGRAM_ID,
-    ).0;
+    )
+    .0;
     let expected_reserve_y = Pubkey::find_program_address(
         &[pool.key().as_ref(), token_y_mint.as_ref()],
         &METEORA_DLMM_PROGRAM_ID,
-    ).0;
-    require_keys_eq!(reserve_x.key(), expected_reserve_x, GuardError::InvalidMeteoraAccount);
-    require_keys_eq!(reserve_y.key(), expected_reserve_y, GuardError::InvalidMeteoraAccount);
+    )
+    .0;
+    require_keys_eq!(
+        reserve_x.key(),
+        expected_reserve_x,
+        GuardError::InvalidMeteoraAccount
+    );
+    require_keys_eq!(
+        reserve_y.key(),
+        expected_reserve_y,
+        GuardError::InvalidMeteoraAccount
+    );
     require_keys_eq!(
         read_pubkey(&data, 552)?,
         oracle.key(),
@@ -624,11 +671,7 @@ fn validate_meteora_bin_arrays(
         require_keys_eq!(array.key(), expected, GuardError::InvalidMeteoraBinArrays);
         if position == 0 {
             require!(
-                meteora_bin_array_index_is_in_swap_direction(
-                    active_index,
-                    index,
-                    swap_for_y,
-                ),
+                meteora_bin_array_index_is_in_swap_direction(active_index, index, swap_for_y,),
                 GuardError::InvalidMeteoraBinArrays
             );
         }
@@ -661,11 +704,9 @@ fn validate_meteora_bin_arrays(
 }
 
 #[cfg(feature = "devnet")]
-pub const RAYDIUM_CLMM_PROGRAM_ID: Pubkey =
-    pubkey!("DRayAUgENGQBKVaX8owNhgzkEDyoHTGVEGHVJT1E9pfH");
+pub const RAYDIUM_CLMM_PROGRAM_ID: Pubkey = pubkey!("DRayAUgENGQBKVaX8owNhgzkEDyoHTGVEGHVJT1E9pfH");
 #[cfg(not(feature = "devnet"))]
-pub const RAYDIUM_CLMM_PROGRAM_ID: Pubkey =
-    pubkey!("CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK");
+pub const RAYDIUM_CLMM_PROGRAM_ID: Pubkey = pubkey!("CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK");
 pub const TOKEN_2022_PROGRAM_ID: Pubkey = pubkey!("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb");
 pub const MEMO_PROGRAM_ID: Pubkey = pubkey!("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
 pub const CLMM_POOL_STATE_DISCRIMINATOR: [u8; 8] = [247, 237, 227, 245, 215, 195, 222, 70];
@@ -731,7 +772,10 @@ fn validate_clmm_pool<'info>(
         GuardError::InvalidClmmAccount
     );
     let data = pool.try_borrow_data()?;
-    require!(data.len() == CLMM_POOL_STATE_LEN, GuardError::InvalidClmmAccount);
+    require!(
+        data.len() == CLMM_POOL_STATE_LEN,
+        GuardError::InvalidClmmAccount
+    );
     require!(
         data.get(0..8) == Some(&CLMM_POOL_STATE_DISCRIMINATOR),
         GuardError::InvalidClmmAccount
@@ -752,7 +796,12 @@ fn validate_clmm_pool<'info>(
     let vault_0 = read_pubkey(&data, 137)?;
     let vault_1 = read_pubkey(&data, 169)?;
     let (expected_pool, expected_bump) = Pubkey::find_program_address(
-        &[b"pool", config_key.as_ref(), mint_0.as_ref(), mint_1.as_ref()],
+        &[
+            b"pool",
+            config_key.as_ref(),
+            mint_0.as_ref(),
+            mint_1.as_ref(),
+        ],
         &RAYDIUM_CLMM_PROGRAM_ID,
     );
     require_keys_eq!(pool.key(), expected_pool, GuardError::InvalidClmmAccount);
@@ -792,7 +841,10 @@ fn validate_clmm_tick_array_order(
 }
 
 fn validate_clmm_remaining_account_count(total: usize, has_bitmap: bool) -> Result<usize> {
-    require!(total > (if has_bitmap { 1 } else { 0 }), GuardError::InvalidClmmTickArrays);
+    require!(
+        total > (if has_bitmap { 1 } else { 0 }),
+        GuardError::InvalidClmmTickArrays
+    );
     require!(
         total <= CLMM_MAX_TICK_ARRAYS + (if has_bitmap { 1 } else { 0 }),
         GuardError::InvalidClmmTickArrays
@@ -842,8 +894,7 @@ fn validate_clmm_tick_accounts<'info>(
         );
         let data = bitmap.try_borrow_data()?;
         require!(
-            data.len() == CLMM_BITMAP_LEN
-                && data.get(0..8) == Some(&CLMM_BITMAP_DISCRIMINATOR),
+            data.len() == CLMM_BITMAP_LEN && data.get(0..8) == Some(&CLMM_BITMAP_DISCRIMINATOR),
             GuardError::InvalidClmmTickArrays
         );
         require_keys_eq!(
@@ -910,11 +961,23 @@ fn validate_clmm_tick_accounts<'info>(
 
 // Validate the flattened remaining-account boundary for two independent CLMM legs.
 // Each leg has its own optional bitmap extension plus 1..=7 tick arrays.
-fn clmm_remaining_group_bounds(total: usize, first_count: usize) -> Result<(usize, usize, usize, usize)> {
-    require!(first_count > 0 && first_count < total, GuardError::InvalidClmmTickArrays);
+fn clmm_remaining_group_bounds(
+    total: usize,
+    first_count: usize,
+) -> Result<(usize, usize, usize, usize)> {
+    require!(
+        first_count > 0 && first_count < total,
+        GuardError::InvalidClmmTickArrays
+    );
     let second_count = total - first_count;
-    require!(first_count <= CLMM_MAX_TICK_ARRAYS + 1, GuardError::InvalidClmmTickArrays);
-    require!(second_count <= CLMM_MAX_TICK_ARRAYS + 1, GuardError::InvalidClmmTickArrays);
+    require!(
+        first_count <= CLMM_MAX_TICK_ARRAYS + 1,
+        GuardError::InvalidClmmTickArrays
+    );
+    require!(
+        second_count <= CLMM_MAX_TICK_ARRAYS + 1,
+        GuardError::InvalidClmmTickArrays
+    );
     Ok((0, first_count, first_count, total))
 }
 
@@ -966,11 +1029,19 @@ fn invoke_raydium_clmm_swap_v2<'info>(
         data: raydium_clmm_swap_v2_data(amount_in, minimum_amount_out, sqrt_price_limit_x64, true),
     };
     let mut infos = vec![
-        payer.clone(), amm_config.clone(), pool_state.clone(),
-        input_token_account.clone(), output_token_account.clone(),
-        input_vault.clone(), output_vault.clone(), observation_state.clone(),
-        token_program.clone(), token_program_2022.clone(), memo_program.clone(),
-        input_vault_mint.clone(), output_vault_mint.clone(),
+        payer.clone(),
+        amm_config.clone(),
+        pool_state.clone(),
+        input_token_account.clone(),
+        output_token_account.clone(),
+        input_vault.clone(),
+        output_vault.clone(),
+        observation_state.clone(),
+        token_program.clone(),
+        token_program_2022.clone(),
+        memo_program.clone(),
+        input_vault_mint.clone(),
+        output_vault_mint.clone(),
     ];
     infos.extend(remaining.iter().cloned());
     infos.push(clmm_program.clone());
@@ -986,9 +1057,11 @@ pub const WRAPPED_SOL_MINT: Pubkey = pubkey!("So11111111111111111111111111111111
 pub const PUMP_SWAP_PROGRAM_ID: Pubkey = pubkey!("pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA");
 pub const PUMP_FEES_PROGRAM_ID: Pubkey = pubkey!("pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ");
 // Instruction discriminators are pinned to docs/PUMPSWAP-ABI-PIN.md.
-pub const PUMP_SWAP_BUY_EXACT_QUOTE_IN_V2_DISCRIMINATOR: [u8; 8] = [194, 171, 28, 70, 104, 77, 91, 47];
+pub const PUMP_SWAP_BUY_EXACT_QUOTE_IN_V2_DISCRIMINATOR: [u8; 8] =
+    [194, 171, 28, 70, 104, 77, 91, 47];
 pub const PUMP_SWAP_SELL_V2_DISCRIMINATOR: [u8; 8] = [93, 246, 130, 60, 231, 233, 64, 178];
-pub const ASSOCIATED_TOKEN_PROGRAM_ID: Pubkey = pubkey!("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
+pub const ASSOCIATED_TOKEN_PROGRAM_ID: Pubkey =
+    pubkey!("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
 pub const PUMP_SWAP_POOL_DISCRIMINATOR: [u8; 8] = [241, 154, 109, 4, 17, 177, 109, 188];
 pub const PUMP_SWAP_GLOBAL_CONFIG_DISCRIMINATOR: [u8; 8] = [149, 8, 156, 202, 160, 252, 176, 217];
 pub const PUMP_FEES_CONFIG_DISCRIMINATOR: [u8; 8] = [143, 52, 146, 187, 219, 123, 76, 155];
@@ -997,20 +1070,32 @@ pub const PUMP_SWAP_SIMULATION_RETURN_DISCRIMINATOR: [u8; 8] = *b"APXPSIM1";
 
 pub struct PumpSwap;
 impl Id for PumpSwap {
-    fn id() -> Pubkey { PUMP_SWAP_PROGRAM_ID }
+    fn id() -> Pubkey {
+        PUMP_SWAP_PROGRAM_ID
+    }
 }
 
 #[derive(Clone, Copy)]
 struct PumpSwapPoolStateView {
-    bump: u8, index: u16, creator: Pubkey, base_mint: Pubkey, quote_mint: Pubkey,
-    base_vault: Pubkey, quote_vault: Pubkey, virtual_quote_reserves: i128,
-    creator_fee_bps: u64, cashback_coin: bool, holder_reward: bool,
+    bump: u8,
+    index: u16,
+    creator: Pubkey,
+    base_mint: Pubkey,
+    quote_mint: Pubkey,
+    base_vault: Pubkey,
+    quote_vault: Pubkey,
+    virtual_quote_reserves: i128,
+    creator_fee_bps: u64,
+    cashback_coin: bool,
+    holder_reward: bool,
 }
 
-
 fn read_pumpswap_pubkey(data: &[u8], start: usize) -> Result<Pubkey> {
-    let end = start.checked_add(32).ok_or_else(|| error!(GuardError::InvalidPumpSwapAccount))?;
-    let bytes: [u8; 32] = data.get(start..end)
+    let end = start
+        .checked_add(32)
+        .ok_or_else(|| error!(GuardError::InvalidPumpSwapAccount))?;
+    let bytes: [u8; 32] = data
+        .get(start..end)
         .ok_or_else(|| error!(GuardError::InvalidPumpSwapAccount))?
         .try_into()
         .map_err(|_| error!(GuardError::InvalidPumpSwapAccount))?;
@@ -1040,92 +1125,201 @@ fn decode_pumpswap_pool_state(data: &[u8]) -> Result<PumpSwapPoolStateView> {
         0
     };
     let creator_fee_bps = if data.len() >= 269 {
-        u64::from_le_bytes(data[261..269].try_into().map_err(|_| error!(GuardError::InvalidPumpSwapAccount))?)
-    } else { 0 };
+        u64::from_le_bytes(
+            data[261..269]
+                .try_into()
+                .map_err(|_| error!(GuardError::InvalidPumpSwapAccount))?,
+        )
+    } else {
+        0
+    };
     Ok(PumpSwapPoolStateView {
-        bump: data[8], index, creator: read_pumpswap_pubkey(data, 11)?,
-        base_mint: read_pumpswap_pubkey(data, 43)?, quote_mint: read_pumpswap_pubkey(data, 75)?,
-        base_vault: read_pumpswap_pubkey(data, 139)?, quote_vault: read_pumpswap_pubkey(data, 171)?,
-        virtual_quote_reserves, creator_fee_bps,
-        cashback_coin: data[244] != 0, holder_reward: data.get(270).copied().unwrap_or(0) != 0,
+        bump: data[8],
+        index,
+        creator: read_pumpswap_pubkey(data, 11)?,
+        base_mint: read_pumpswap_pubkey(data, 43)?,
+        quote_mint: read_pumpswap_pubkey(data, 75)?,
+        base_vault: read_pumpswap_pubkey(data, 139)?,
+        quote_vault: read_pumpswap_pubkey(data, 171)?,
+        virtual_quote_reserves,
+        creator_fee_bps,
+        cashback_coin: data[244] != 0,
+        holder_reward: data.get(270).copied().unwrap_or(0) != 0,
     })
 }
 
 fn validate_pumpswap_pool(
-    pool: &AccountInfo, base_mint: &Pubkey, quote_mint: &Pubkey,
-    base_vault: &AccountInfo, quote_vault: &AccountInfo,
-    base_vault_amount: u64, quote_vault_amount: u64,
+    pool: &AccountInfo,
+    base_mint: &Pubkey,
+    quote_mint: &Pubkey,
+    base_vault: &AccountInfo,
+    quote_vault: &AccountInfo,
+    base_vault_amount: u64,
+    quote_vault_amount: u64,
 ) -> Result<()> {
-    require_keys_eq!(*pool.owner, PUMP_SWAP_PROGRAM_ID, GuardError::InvalidPumpSwapAccount);
+    require_keys_eq!(
+        *pool.owner,
+        PUMP_SWAP_PROGRAM_ID,
+        GuardError::InvalidPumpSwapAccount
+    );
     let data = pool.try_borrow_data()?;
     // Discovery can decode the 245-byte legacy prefix, but PumpSwap v2 may
     // top up older pool accounts. Until rent/top-up costs are modeled and tested,
     // the atomic execution adapter accepts only the full 287-byte layout.
     require!(data.len() >= 287, GuardError::InvalidPumpSwapAccount);
     let state = decode_pumpswap_pool_state(&data)?;
-    require_keys_eq!(state.base_mint, *base_mint, GuardError::InvalidPumpSwapAccount);
-    require_keys_eq!(state.quote_mint, *quote_mint, GuardError::InvalidPumpSwapAccount);
-    require_keys_eq!(state.base_vault, base_vault.key(), GuardError::InvalidPumpSwapAccount);
-    require_keys_eq!(state.quote_vault, quote_vault.key(), GuardError::InvalidPumpSwapAccount);
+    require_keys_eq!(
+        state.base_mint,
+        *base_mint,
+        GuardError::InvalidPumpSwapAccount
+    );
+    require_keys_eq!(
+        state.quote_mint,
+        *quote_mint,
+        GuardError::InvalidPumpSwapAccount
+    );
+    require_keys_eq!(
+        state.base_vault,
+        base_vault.key(),
+        GuardError::InvalidPumpSwapAccount
+    );
+    require_keys_eq!(
+        state.quote_vault,
+        quote_vault.key(),
+        GuardError::InvalidPumpSwapAccount
+    );
     // Cashback and holder-reward pools remain excluded until their additional fee paths are modeled.
-    require!(!state.cashback_coin && !state.holder_reward, GuardError::InvalidPumpSwapAccount);
-    require!(state.creator_fee_bps <= 10_000, GuardError::InvalidPumpSwapAccount);
+    require!(
+        !state.cashback_coin && !state.holder_reward,
+        GuardError::InvalidPumpSwapAccount
+    );
+    require!(
+        state.creator_fee_bps <= 10_000,
+        GuardError::InvalidPumpSwapAccount
+    );
     let index_seed = state.index.to_le_bytes();
     let (expected_pool, expected_bump) = Pubkey::find_program_address(
-        &[b"pool", &index_seed, state.creator.as_ref(), state.base_mint.as_ref(), state.quote_mint.as_ref()],
+        &[
+            b"pool",
+            &index_seed,
+            state.creator.as_ref(),
+            state.base_mint.as_ref(),
+            state.quote_mint.as_ref(),
+        ],
         &PUMP_SWAP_PROGRAM_ID,
     );
-    require_keys_eq!(pool.key(), expected_pool, GuardError::InvalidPumpSwapAccount);
-    require!(state.bump == expected_bump, GuardError::InvalidPumpSwapAccount);
-    let effective_quote_reserves = i128::from(quote_vault_amount).checked_add(state.virtual_quote_reserves)
+    require_keys_eq!(
+        pool.key(),
+        expected_pool,
+        GuardError::InvalidPumpSwapAccount
+    );
+    require!(
+        state.bump == expected_bump,
+        GuardError::InvalidPumpSwapAccount
+    );
+    let effective_quote_reserves = i128::from(quote_vault_amount)
+        .checked_add(state.virtual_quote_reserves)
         .ok_or_else(|| error!(GuardError::InvalidPumpSwapAccount))?;
-    require!(base_vault_amount > 0 && effective_quote_reserves > 0, GuardError::InvalidPumpSwapAccount);
+    require!(
+        base_vault_amount > 0 && effective_quote_reserves > 0,
+        GuardError::InvalidPumpSwapAccount
+    );
     Ok(())
 }
 
 fn validate_pumpswap_shared_accounts(
-    payer: &Pubkey, global_config: &AccountInfo, user_volume_accumulator: &AccountInfo,
-    fee_config: &AccountInfo, buyback_fee_recipient: &Account<TokenAccount>,
-    event_authority: &AccountInfo, wsol_mint: &Pubkey,
+    payer: &Pubkey,
+    global_config: &AccountInfo,
+    user_volume_accumulator: &AccountInfo,
+    fee_config: &AccountInfo,
+    buyback_fee_recipient: &Account<TokenAccount>,
+    event_authority: &AccountInfo,
+    wsol_mint: &Pubkey,
 ) -> Result<()> {
-    require_keys_eq!(*global_config.owner, PUMP_SWAP_PROGRAM_ID, GuardError::InvalidPumpSwapAccount);
+    require_keys_eq!(
+        *global_config.owner,
+        PUMP_SWAP_PROGRAM_ID,
+        GuardError::InvalidPumpSwapAccount
+    );
     let global_data = global_config.try_borrow_data()?;
-    require!(global_data.len() >= 949 && global_data.get(0..8) == Some(&PUMP_SWAP_GLOBAL_CONFIG_DISCRIMINATOR), GuardError::InvalidPumpSwapAccount);
-    let expected_global = Pubkey::find_program_address(&[b"global_config"], &PUMP_SWAP_PROGRAM_ID).0;
-    require_keys_eq!(global_config.key(), expected_global, GuardError::InvalidPumpSwapAccount);
+    require!(
+        global_data.len() >= 949
+            && global_data.get(0..8) == Some(&PUMP_SWAP_GLOBAL_CONFIG_DISCRIMINATOR),
+        GuardError::InvalidPumpSwapAccount
+    );
+    let expected_global =
+        Pubkey::find_program_address(&[b"global_config"], &PUMP_SWAP_PROGRAM_ID).0;
+    require_keys_eq!(
+        global_config.key(),
+        expected_global,
+        GuardError::InvalidPumpSwapAccount
+    );
 
     let mut buyback_recipient_is_valid = false;
     for index in 0..8usize {
         let recipient = read_pubkey(&global_data, 643 + index * 32)?;
         let expected_ata = Pubkey::find_program_address(
-            &[recipient.as_ref(), anchor_spl::token::ID.as_ref(), wsol_mint.as_ref()],
+            &[
+                recipient.as_ref(),
+                anchor_spl::token::ID.as_ref(),
+                wsol_mint.as_ref(),
+            ],
             &ASSOCIATED_TOKEN_PROGRAM_ID,
-        ).0;
+        )
+        .0;
         if expected_ata == buyback_fee_recipient.key()
-            && buyback_fee_recipient.owner == recipient && buyback_fee_recipient.mint == *wsol_mint {
+            && buyback_fee_recipient.owner == recipient
+            && buyback_fee_recipient.mint == *wsol_mint
+        {
             buyback_recipient_is_valid = true;
             break;
         }
     }
-    require!(buyback_recipient_is_valid, GuardError::InvalidPumpSwapBuybackRecipient);
+    require!(
+        buyback_recipient_is_valid,
+        GuardError::InvalidPumpSwapBuybackRecipient
+    );
     drop(global_data);
 
-    require_keys_eq!(*fee_config.owner, PUMP_FEES_PROGRAM_ID, GuardError::InvalidPumpSwapFeeConfig);
+    require_keys_eq!(
+        *fee_config.owner,
+        PUMP_FEES_PROGRAM_ID,
+        GuardError::InvalidPumpSwapFeeConfig
+    );
     let fee_data = fee_config.try_borrow_data()?;
-    require!(fee_data.len() >= 8 && fee_data.get(0..8) == Some(&PUMP_FEES_CONFIG_DISCRIMINATOR), GuardError::InvalidPumpSwapFeeConfig);
+    require!(
+        fee_data.len() >= 8 && fee_data.get(0..8) == Some(&PUMP_FEES_CONFIG_DISCRIMINATOR),
+        GuardError::InvalidPumpSwapFeeConfig
+    );
     let expected_fee_config = Pubkey::find_program_address(
-        &[b"fee_config", PUMP_SWAP_PROGRAM_ID.as_ref()], &PUMP_FEES_PROGRAM_ID,
-    ).0;
-    require_keys_eq!(fee_config.key(), expected_fee_config, GuardError::InvalidPumpSwapFeeConfig);
+        &[b"fee_config", PUMP_SWAP_PROGRAM_ID.as_ref()],
+        &PUMP_FEES_PROGRAM_ID,
+    )
+    .0;
+    require_keys_eq!(
+        fee_config.key(),
+        expected_fee_config,
+        GuardError::InvalidPumpSwapFeeConfig
+    );
     drop(fee_data);
 
     let expected_user_volume = Pubkey::find_program_address(
-        &[b"user_volume_accumulator", payer.as_ref()], &PUMP_SWAP_PROGRAM_ID,
-    ).0;
-    require_keys_eq!(user_volume_accumulator.key(), expected_user_volume, GuardError::InvalidPumpSwapUserVolumeAccumulator);
+        &[b"user_volume_accumulator", payer.as_ref()],
+        &PUMP_SWAP_PROGRAM_ID,
+    )
+    .0;
+    require_keys_eq!(
+        user_volume_accumulator.key(),
+        expected_user_volume,
+        GuardError::InvalidPumpSwapUserVolumeAccumulator
+    );
     // Require this account to exist before the route so PumpSwap cannot create it
     // and charge unbudgeted rent inside the arbitrage transaction.
-    require_keys_eq!(*user_volume_accumulator.owner, PUMP_SWAP_PROGRAM_ID, GuardError::InvalidPumpSwapUserVolumeAccumulator);
+    require_keys_eq!(
+        *user_volume_accumulator.owner,
+        PUMP_SWAP_PROGRAM_ID,
+        GuardError::InvalidPumpSwapUserVolumeAccumulator
+    );
     let volume_data = user_volume_accumulator.try_borrow_data()?;
     require!(
         volume_data.len() >= 82
@@ -1133,8 +1327,13 @@ fn validate_pumpswap_shared_accounts(
             && read_pumpswap_pubkey(&volume_data, 8)? == *payer,
         GuardError::InvalidPumpSwapUserVolumeAccumulator
     );
-    let expected_event_authority = Pubkey::find_program_address(&[b"__event_authority"], &PUMP_SWAP_PROGRAM_ID).0;
-    require_keys_eq!(event_authority.key(), expected_event_authority, GuardError::InvalidPumpSwapAccount);
+    let expected_event_authority =
+        Pubkey::find_program_address(&[b"__event_authority"], &PUMP_SWAP_PROGRAM_ID).0;
+    require_keys_eq!(
+        event_authority.key(),
+        expected_event_authority,
+        GuardError::InvalidPumpSwapAccount
+    );
     Ok(())
 }
 
@@ -1193,9 +1392,16 @@ fn raydium_clmm_simulation_return_data(
     data.extend_from_slice(b"APXCLM01");
     data.push(1);
     for value in [
-        amount_in, intermediate_received, base_before, base_after,
-        intermediate_before, intermediate_after, min_net_profit_lamports,
-        network_fee_budget_lamports, priority_fee_budget_lamports, jito_tip_budget_lamports,
+        amount_in,
+        intermediate_received,
+        base_before,
+        base_after,
+        intermediate_before,
+        intermediate_after,
+        min_net_profit_lamports,
+        network_fee_budget_lamports,
+        priority_fee_budget_lamports,
+        jito_tip_budget_lamports,
     ] {
         data.extend_from_slice(&value.to_le_bytes());
     }
@@ -1209,7 +1415,6 @@ fn pumpswap_sell_v2_data(amount_in: u64, minimum_quote_out: u64) -> Vec<u8> {
     data.extend_from_slice(&minimum_quote_out.to_le_bytes());
     data
 }
-
 
 pub struct RaydiumCpmm;
 impl Id for RaydiumCpmm {
@@ -1502,36 +1707,55 @@ pub mod apexco_profit_guard {
         Ok(())
     }
 
-
     /// Executes PumpSwap buy and sell CPIs across two distinct SOL-quoted pools.
     /// Both CPIs and the final WSOL profit guard run inside this one instruction.
     pub fn guarded_pumpswap_round_trip(
         ctx: Context<GuardedPumpSwapRoundTrip>,
-        amount_in: u64, minimum_intermediate_out: u64, minimum_return: u64,
-        min_net_profit_lamports: u64, network_fee_budget_lamports: u64,
-        priority_fee_budget_lamports: u64, jito_tip_budget_lamports: u64,
+        amount_in: u64,
+        minimum_intermediate_out: u64,
+        minimum_return: u64,
+        min_net_profit_lamports: u64,
+        network_fee_budget_lamports: u64,
+        priority_fee_budget_lamports: u64,
+        jito_tip_budget_lamports: u64,
     ) -> Result<()> {
         require!(amount_in > 0, GuardError::ZeroInputAmount);
-        require!(minimum_intermediate_out > 0 && minimum_return > 0, GuardError::ZeroMinimumOutput);
+        require!(
+            minimum_intermediate_out > 0 && minimum_return > 0,
+            GuardError::ZeroMinimumOutput
+        );
         require!(min_net_profit_lamports > 0, GuardError::ZeroProfitFloor);
-        require_keys_neq!(ctx.accounts.pool_a_state.key(), ctx.accounts.pool_b_state.key(), GuardError::SamePool);
+        require_keys_neq!(
+            ctx.accounts.pool_a_state.key(),
+            ctx.accounts.pool_b_state.key(),
+            GuardError::SamePool
+        );
 
         validate_pumpswap_shared_accounts(
-            &ctx.accounts.payer.key(), &ctx.accounts.global_config.to_account_info(),
-            &ctx.accounts.user_volume_accumulator.to_account_info(), &ctx.accounts.fee_config.to_account_info(),
-            &ctx.accounts.buyback_fee_recipient, &ctx.accounts.event_authority.to_account_info(),
+            &ctx.accounts.payer.key(),
+            &ctx.accounts.global_config.to_account_info(),
+            &ctx.accounts.user_volume_accumulator.to_account_info(),
+            &ctx.accounts.fee_config.to_account_info(),
+            &ctx.accounts.buyback_fee_recipient,
+            &ctx.accounts.event_authority.to_account_info(),
             &ctx.accounts.wsol_mint.key(),
         )?;
         validate_pumpswap_pool(
-            &ctx.accounts.pool_a_state.to_account_info(), &ctx.accounts.intermediate_mint.key(),
-            &ctx.accounts.wsol_mint.key(), &ctx.accounts.pool_a_base_vault.to_account_info(),
-            &ctx.accounts.pool_a_quote_vault.to_account_info(), ctx.accounts.pool_a_base_vault.amount,
+            &ctx.accounts.pool_a_state.to_account_info(),
+            &ctx.accounts.intermediate_mint.key(),
+            &ctx.accounts.wsol_mint.key(),
+            &ctx.accounts.pool_a_base_vault.to_account_info(),
+            &ctx.accounts.pool_a_quote_vault.to_account_info(),
+            ctx.accounts.pool_a_base_vault.amount,
             ctx.accounts.pool_a_quote_vault.amount,
         )?;
         validate_pumpswap_pool(
-            &ctx.accounts.pool_b_state.to_account_info(), &ctx.accounts.intermediate_mint.key(),
-            &ctx.accounts.wsol_mint.key(), &ctx.accounts.pool_b_base_vault.to_account_info(),
-            &ctx.accounts.pool_b_quote_vault.to_account_info(), ctx.accounts.pool_b_base_vault.amount,
+            &ctx.accounts.pool_b_state.to_account_info(),
+            &ctx.accounts.intermediate_mint.key(),
+            &ctx.accounts.wsol_mint.key(),
+            &ctx.accounts.pool_b_base_vault.to_account_info(),
+            &ctx.accounts.pool_b_quote_vault.to_account_info(),
+            ctx.accounts.pool_b_base_vault.amount,
             ctx.accounts.pool_b_quote_vault.amount,
         )?;
 
@@ -1561,22 +1785,37 @@ pub mod apexco_profit_guard {
             data: pumpswap_buy_exact_quote_in_v2_data(amount_in, minimum_intermediate_out),
         };
         let leg_one_infos = [
-            ctx.accounts.pool_a_state.to_account_info(), ctx.accounts.payer.to_account_info(),
-            ctx.accounts.global_config.to_account_info(), ctx.accounts.intermediate_mint.to_account_info(),
-            ctx.accounts.wsol_mint.to_account_info(), ctx.accounts.intermediate_token_account.to_account_info(),
-            ctx.accounts.wsol_token_account.to_account_info(), ctx.accounts.pool_a_base_vault.to_account_info(),
-            ctx.accounts.pool_a_quote_vault.to_account_info(), ctx.accounts.token_program.to_account_info(),
-            ctx.accounts.token_program.to_account_info(), ctx.accounts.system_program.to_account_info(),
-            ctx.accounts.user_volume_accumulator.to_account_info(), ctx.accounts.fee_config.to_account_info(),
-            ctx.accounts.buyback_fee_recipient.to_account_info(), ctx.accounts.event_authority.to_account_info(),
+            ctx.accounts.pool_a_state.to_account_info(),
+            ctx.accounts.payer.to_account_info(),
+            ctx.accounts.global_config.to_account_info(),
+            ctx.accounts.intermediate_mint.to_account_info(),
+            ctx.accounts.wsol_mint.to_account_info(),
+            ctx.accounts.intermediate_token_account.to_account_info(),
+            ctx.accounts.wsol_token_account.to_account_info(),
+            ctx.accounts.pool_a_base_vault.to_account_info(),
+            ctx.accounts.pool_a_quote_vault.to_account_info(),
+            ctx.accounts.token_program.to_account_info(),
+            ctx.accounts.token_program.to_account_info(),
+            ctx.accounts.system_program.to_account_info(),
+            ctx.accounts.user_volume_accumulator.to_account_info(),
+            ctx.accounts.fee_config.to_account_info(),
+            ctx.accounts.buyback_fee_recipient.to_account_info(),
+            ctx.accounts.event_authority.to_account_info(),
             ctx.accounts.pump_swap_program.to_account_info(),
         ];
         invoke(&leg_one, &leg_one_infos)?;
 
         ctx.accounts.intermediate_token_account.reload()?;
-        let intermediate_received = ctx.accounts.intermediate_token_account.amount
-            .checked_sub(intermediate_before).ok_or_else(|| error!(GuardError::AmountOverflow))?;
-        require!(intermediate_received >= minimum_intermediate_out && intermediate_received > 0, GuardError::IntermediateFloorNotMet);
+        let intermediate_received = ctx
+            .accounts
+            .intermediate_token_account
+            .amount
+            .checked_sub(intermediate_before)
+            .ok_or_else(|| error!(GuardError::AmountOverflow))?;
+        require!(
+            intermediate_received >= minimum_intermediate_out && intermediate_received > 0,
+            GuardError::IntermediateFloorNotMet
+        );
 
         let leg_two = Instruction {
             program_id: PUMP_SWAP_PROGRAM_ID,
@@ -1602,26 +1841,43 @@ pub mod apexco_profit_guard {
             data: pumpswap_sell_v2_data(intermediate_received, minimum_return),
         };
         let leg_two_infos = [
-            ctx.accounts.pool_b_state.to_account_info(), ctx.accounts.payer.to_account_info(),
-            ctx.accounts.global_config.to_account_info(), ctx.accounts.intermediate_mint.to_account_info(),
-            ctx.accounts.wsol_mint.to_account_info(), ctx.accounts.intermediate_token_account.to_account_info(),
-            ctx.accounts.wsol_token_account.to_account_info(), ctx.accounts.pool_b_base_vault.to_account_info(),
-            ctx.accounts.pool_b_quote_vault.to_account_info(), ctx.accounts.token_program.to_account_info(),
-            ctx.accounts.token_program.to_account_info(), ctx.accounts.system_program.to_account_info(),
-            ctx.accounts.user_volume_accumulator.to_account_info(), ctx.accounts.fee_config.to_account_info(),
-            ctx.accounts.buyback_fee_recipient.to_account_info(), ctx.accounts.event_authority.to_account_info(),
+            ctx.accounts.pool_b_state.to_account_info(),
+            ctx.accounts.payer.to_account_info(),
+            ctx.accounts.global_config.to_account_info(),
+            ctx.accounts.intermediate_mint.to_account_info(),
+            ctx.accounts.wsol_mint.to_account_info(),
+            ctx.accounts.intermediate_token_account.to_account_info(),
+            ctx.accounts.wsol_token_account.to_account_info(),
+            ctx.accounts.pool_b_base_vault.to_account_info(),
+            ctx.accounts.pool_b_quote_vault.to_account_info(),
+            ctx.accounts.token_program.to_account_info(),
+            ctx.accounts.token_program.to_account_info(),
+            ctx.accounts.system_program.to_account_info(),
+            ctx.accounts.user_volume_accumulator.to_account_info(),
+            ctx.accounts.fee_config.to_account_info(),
+            ctx.accounts.buyback_fee_recipient.to_account_info(),
+            ctx.accounts.event_authority.to_account_info(),
             ctx.accounts.pump_swap_program.to_account_info(),
         ];
         invoke(&leg_two, &leg_two_infos)?;
 
         ctx.accounts.wsol_token_account.reload()?;
         ctx.accounts.intermediate_token_account.reload()?;
-        require!(ctx.accounts.intermediate_token_account.amount == intermediate_before, GuardError::IntermediateFloorNotMet);
+        require!(
+            ctx.accounts.intermediate_token_account.amount == intermediate_before,
+            GuardError::IntermediateFloorNotMet
+        );
         let required = required_balance_with_cost_budgets(
-            wsol_before, min_net_profit_lamports, network_fee_budget_lamports,
-            priority_fee_budget_lamports, jito_tip_budget_lamports,
+            wsol_before,
+            min_net_profit_lamports,
+            network_fee_budget_lamports,
+            priority_fee_budget_lamports,
+            jito_tip_budget_lamports,
         )?;
-        require!(ctx.accounts.wsol_token_account.amount >= required, GuardError::ProfitFloorNotMet);
+        require!(
+            ctx.accounts.wsol_token_account.amount >= required,
+            GuardError::ProfitFloorNotMet
+        );
         // Return exact token-account deltas to the off-chain Devnet simulator.
         // This avoids inferring WSOL profit from the payer's native SOL balance,
         // which only changes by the network fee for this route.
@@ -1694,12 +1950,8 @@ pub mod apexco_profit_guard {
             });
         }
 
-        let data = raydium_clmm_swap_v2_data(
-            amount_in,
-            minimum_amount_out,
-            sqrt_price_limit_x64,
-            true,
-        );
+        let data =
+            raydium_clmm_swap_v2_data(amount_in, minimum_amount_out, sqrt_price_limit_x64, true);
 
         let instruction = Instruction {
             program_id: RAYDIUM_CLMM_PROGRAM_ID,
@@ -1759,13 +2011,26 @@ pub mod apexco_profit_guard {
         jito_tip_budget_lamports: u64,
     ) -> Result<()> {
         require!(amount_in > 0, GuardError::ZeroInputAmount);
-        require!(minimum_intermediate_out > 0 && minimum_return > 0, GuardError::ZeroMinimumOutput);
+        require!(
+            minimum_intermediate_out > 0 && minimum_return > 0,
+            GuardError::ZeroMinimumOutput
+        );
         require!(min_net_profit_lamports > 0, GuardError::ZeroProfitFloor);
-        require_keys_neq!(ctx.accounts.pool_a_state.key(), ctx.accounts.pool_b_state.key(), GuardError::SamePool);
-        require_keys_neq!(ctx.accounts.base_token_account.key(), ctx.accounts.intermediate_token_account.key(), GuardError::SameTokenAccount);
+        require_keys_neq!(
+            ctx.accounts.pool_a_state.key(),
+            ctx.accounts.pool_b_state.key(),
+            GuardError::SamePool
+        );
+        require_keys_neq!(
+            ctx.accounts.base_token_account.key(),
+            ctx.accounts.intermediate_token_account.key(),
+            GuardError::SameTokenAccount
+        );
 
-        let (a_start, a_end, b_start, b_end) =
-            clmm_remaining_group_bounds(ctx.remaining_accounts.len(), usize::from(first_leg_remaining_count))?;
+        let (a_start, a_end, b_start, b_end) = clmm_remaining_group_bounds(
+            ctx.remaining_accounts.len(),
+            usize::from(first_leg_remaining_count),
+        )?;
         let a_remaining = &ctx.remaining_accounts[a_start..a_end];
         let b_remaining = &ctx.remaining_accounts[b_start..b_end];
 
@@ -1791,8 +2056,16 @@ pub mod apexco_profit_guard {
             &intermediate_mint,
             &base_mint,
         )?;
-        validate_clmm_tick_accounts(&ctx.accounts.pool_a_state.to_account_info(), a_remaining, a_zero_for_one)?;
-        validate_clmm_tick_accounts(&ctx.accounts.pool_b_state.to_account_info(), b_remaining, b_zero_for_one)?;
+        validate_clmm_tick_accounts(
+            &ctx.accounts.pool_a_state.to_account_info(),
+            a_remaining,
+            a_zero_for_one,
+        )?;
+        validate_clmm_tick_accounts(
+            &ctx.accounts.pool_b_state.to_account_info(),
+            b_remaining,
+            b_zero_for_one,
+        )?;
 
         let base_before = ctx.accounts.base_token_account.amount;
         let intermediate_before = ctx.accounts.intermediate_token_account.amount;
@@ -1815,15 +2088,29 @@ pub mod apexco_profit_guard {
             &ctx.accounts.pool_a_base_vault.to_account_info(),
             &ctx.accounts.pool_a_intermediate_vault.to_account_info(),
             &ctx.accounts.pool_a_observation_state.to_account_info(),
-            &token_program, &token_2022, &memo,
-            &base_mint_info, &intermediate_mint_info,
-            a_remaining, &clmm_program, amount_in, minimum_intermediate_out, sqrt_price_limit_a,
+            &token_program,
+            &token_2022,
+            &memo,
+            &base_mint_info,
+            &intermediate_mint_info,
+            a_remaining,
+            &clmm_program,
+            amount_in,
+            minimum_intermediate_out,
+            sqrt_price_limit_a,
         )?;
 
         ctx.accounts.intermediate_token_account.reload()?;
-        let intermediate_received = ctx.accounts.intermediate_token_account.amount
-            .checked_sub(intermediate_before).ok_or_else(|| error!(GuardError::AmountOverflow))?;
-        require!(intermediate_received >= minimum_intermediate_out && intermediate_received > 0, GuardError::IntermediateFloorNotMet);
+        let intermediate_received = ctx
+            .accounts
+            .intermediate_token_account
+            .amount
+            .checked_sub(intermediate_before)
+            .ok_or_else(|| error!(GuardError::AmountOverflow))?;
+        require!(
+            intermediate_received >= minimum_intermediate_out && intermediate_received > 0,
+            GuardError::IntermediateFloorNotMet
+        );
 
         invoke_raydium_clmm_swap_v2(
             &payer,
@@ -1834,9 +2121,16 @@ pub mod apexco_profit_guard {
             &ctx.accounts.pool_b_intermediate_vault.to_account_info(),
             &ctx.accounts.pool_b_base_vault.to_account_info(),
             &ctx.accounts.pool_b_observation_state.to_account_info(),
-            &token_program, &token_2022, &memo,
-            &intermediate_mint_info, &base_mint_info,
-            b_remaining, &clmm_program, intermediate_received, minimum_return, sqrt_price_limit_b,
+            &token_program,
+            &token_2022,
+            &memo,
+            &intermediate_mint_info,
+            &base_mint_info,
+            b_remaining,
+            &clmm_program,
+            intermediate_received,
+            minimum_return,
+            sqrt_price_limit_b,
         )?;
 
         ctx.accounts.intermediate_token_account.reload()?;
@@ -1845,8 +2139,12 @@ pub mod apexco_profit_guard {
             ctx.accounts.intermediate_token_account.amount == intermediate_before,
             GuardError::IntermediateFloorNotMet
         );
-        let returned = ctx.accounts.base_token_account.amount
-            .checked_sub(base_before).ok_or_else(|| error!(GuardError::AmountOverflow))?;
+        let returned = ctx
+            .accounts
+            .base_token_account
+            .amount
+            .checked_sub(base_before)
+            .ok_or_else(|| error!(GuardError::AmountOverflow))?;
         require!(returned >= minimum_return, GuardError::ProfitFloorNotMet);
         let required = required_balance_with_cost_budgets(
             base_before,
@@ -1855,7 +2153,10 @@ pub mod apexco_profit_guard {
             priority_fee_budget_lamports,
             jito_tip_budget_lamports,
         )?;
-        require!(ctx.accounts.base_token_account.amount >= required, GuardError::ProfitFloorNotMet);
+        require!(
+            ctx.accounts.base_token_account.amount >= required,
+            GuardError::ProfitFloorNotMet
+        );
         let return_data = raydium_clmm_simulation_return_data(
             amount_in,
             intermediate_received,
@@ -2557,7 +2858,6 @@ pub struct GuardedCpmmRoundTrip<'info> {
     pub pool_b_observation: UncheckedAccount<'info>,
 }
 
-
 #[derive(Accounts)]
 pub struct GuardedPumpSwapRoundTrip<'info> {
     /// PumpSwap CPI requires a writable signer for its user account.
@@ -2915,7 +3215,9 @@ pub enum GuardError {
     ProfitFloorNotMet,
     #[msg("A Raydium CPMM pool, config, vault, mint, token program, authority, or observation relationship is invalid.")]
     InvalidCpmmAccount,
-    #[msg("A PumpSwap pool, GlobalConfig, mint, vault, PDA or pool mode is invalid or unsupported.")]
+    #[msg(
+        "A PumpSwap pool, GlobalConfig, mint, vault, PDA or pool mode is invalid or unsupported."
+    )]
     InvalidPumpSwapAccount,
     #[msg("The Pump Fees fee_config account is not the canonical PumpSwap fee configuration.")]
     InvalidPumpSwapFeeConfig,
@@ -3023,10 +3325,19 @@ mod tests {
         let quote_mint = Pubkey::new_from_array([3u8; 32]);
         let index = 42u16.to_le_bytes();
         let (pool, bump) = Pubkey::find_program_address(
-            &[b"pool", &index, creator.as_ref(), base_mint.as_ref(), quote_mint.as_ref()],
+            &[
+                b"pool",
+                &index,
+                creator.as_ref(),
+                base_mint.as_ref(),
+                quote_mint.as_ref(),
+            ],
             &PUMP_SWAP_PROGRAM_ID,
         );
-        assert_eq!(pool.to_string(), "EDyNKgFBm55JjR9eQe8ZjSf189zt3LZ1xXzrKY5pfX61");
+        assert_eq!(
+            pool.to_string(),
+            "EDyNKgFBm55JjR9eQe8ZjSf189zt3LZ1xXzrKY5pfX61"
+        );
         assert_eq!(bump, 255);
     }
 
@@ -3099,15 +3410,26 @@ mod tests {
     #[test]
     fn cpmm_pool_state_decoder_reads_protocol_link_fields() {
         let keys = [
-            Pubkey::new_unique(), Pubkey::new_unique(), Pubkey::new_unique(),
-            Pubkey::new_unique(), Pubkey::new_unique(), Pubkey::new_unique(),
-            Pubkey::new_unique(), Pubkey::new_unique(),
+            Pubkey::new_unique(),
+            Pubkey::new_unique(),
+            Pubkey::new_unique(),
+            Pubkey::new_unique(),
+            Pubkey::new_unique(),
+            Pubkey::new_unique(),
+            Pubkey::new_unique(),
+            Pubkey::new_unique(),
         ];
         let mut data = vec![0u8; CPMM_POOL_STATE_LEN];
         data[..8].copy_from_slice(&CPMM_POOL_STATE_DISCRIMINATOR);
         for (offset, key) in [
-            (8usize, keys[0]), (72, keys[1]), (104, keys[2]), (168, keys[3]),
-            (200, keys[4]), (232, keys[5]), (264, keys[6]), (296, keys[7]),
+            (8usize, keys[0]),
+            (72, keys[1]),
+            (104, keys[2]),
+            (168, keys[3]),
+            (200, keys[4]),
+            (232, keys[5]),
+            (264, keys[6]),
+            (296, keys[7]),
         ] {
             data[offset..offset + 32].copy_from_slice(key.as_ref());
         }
@@ -3139,71 +3461,70 @@ mod tests {
     }
 }
 
+#[test]
+fn pumpswap_pool_state_decoder_reads_pda_and_swap_accounts() {
+    let creator = Pubkey::new_unique();
+    let base_mint = Pubkey::new_unique();
+    let quote_mint = WRAPPED_SOL_MINT;
+    let base_vault = Pubkey::new_unique();
+    let quote_vault = Pubkey::new_unique();
+    let mut data = vec![0u8; 287];
+    data[..8].copy_from_slice(&PUMP_SWAP_POOL_DISCRIMINATOR);
+    data[8] = 7;
+    data[9..11].copy_from_slice(&42u16.to_le_bytes());
+    data[11..43].copy_from_slice(creator.as_ref());
+    data[43..75].copy_from_slice(base_mint.as_ref());
+    data[75..107].copy_from_slice(quote_mint.as_ref());
+    data[139..171].copy_from_slice(base_vault.as_ref());
+    data[171..203].copy_from_slice(quote_vault.as_ref());
+    data[245..261].copy_from_slice(&(-500i128).to_le_bytes());
+    data[261..269].copy_from_slice(&0u64.to_le_bytes());
+    let state = decode_pumpswap_pool_state(&data).unwrap();
+    assert_eq!(state.bump, 7);
+    assert_eq!(state.index, 42);
+    assert_eq!(state.creator, creator);
+    assert_eq!(state.base_mint, base_mint);
+    assert_eq!(state.quote_mint, quote_mint);
+    assert_eq!(state.base_vault, base_vault);
+    assert_eq!(state.quote_vault, quote_vault);
+    assert_eq!(state.virtual_quote_reserves, -500);
+    assert_eq!(state.creator_fee_bps, 0);
+    assert!(!state.cashback_coin && !state.holder_reward);
+}
 
+#[test]
+fn pumpswap_pool_state_decoder_rejects_wrong_discriminator_and_truncated_data() {
+    assert!(decode_pumpswap_pool_state(&vec![0u8; 244]).is_err());
+    let mut data = vec![0u8; 261];
+    assert!(decode_pumpswap_pool_state(&data).is_err());
+    data[..8].copy_from_slice(&PUMP_SWAP_POOL_DISCRIMINATOR);
+    assert!(decode_pumpswap_pool_state(&data).is_ok());
+}
 
-    #[test]
-    fn pumpswap_pool_state_decoder_reads_pda_and_swap_accounts() {
-        let creator = Pubkey::new_unique();
-        let base_mint = Pubkey::new_unique();
-        let quote_mint = WRAPPED_SOL_MINT;
-        let base_vault = Pubkey::new_unique();
-        let quote_vault = Pubkey::new_unique();
-        let mut data = vec![0u8; 287];
-        data[..8].copy_from_slice(&PUMP_SWAP_POOL_DISCRIMINATOR);
-        data[8] = 7;
-        data[9..11].copy_from_slice(&42u16.to_le_bytes());
-        data[11..43].copy_from_slice(creator.as_ref());
-        data[43..75].copy_from_slice(base_mint.as_ref());
-        data[75..107].copy_from_slice(quote_mint.as_ref());
-        data[139..171].copy_from_slice(base_vault.as_ref());
-        data[171..203].copy_from_slice(quote_vault.as_ref());
-        data[245..261].copy_from_slice(&(-500i128).to_le_bytes());
-        data[261..269].copy_from_slice(&0u64.to_le_bytes());
-        let state = decode_pumpswap_pool_state(&data).unwrap();
-        assert_eq!(state.bump, 7);
-        assert_eq!(state.index, 42);
-        assert_eq!(state.creator, creator);
-        assert_eq!(state.base_mint, base_mint);
-        assert_eq!(state.quote_mint, quote_mint);
-        assert_eq!(state.base_vault, base_vault);
-        assert_eq!(state.quote_vault, quote_vault);
-        assert_eq!(state.virtual_quote_reserves, -500);
-        assert_eq!(state.creator_fee_bps, 0);
-        assert!(!state.cashback_coin && !state.holder_reward);
-    }
+#[test]
+fn pumpswap_simulation_return_data_encodes_exact_balance_deltas_and_cost_budgets() {
+    let data = pumpswap_simulation_return_data(100, 90, 1_000, 1_120, 5, 5, 100, 5, 10, 15);
+    assert_eq!(&data[..8], &PUMP_SWAP_SIMULATION_RETURN_DISCRIMINATOR);
+    assert_eq!(data[8], 1);
+    let values: Vec<u64> = data[9..]
+        .chunks_exact(8)
+        .map(|chunk| u64::from_le_bytes(chunk.try_into().unwrap()))
+        .collect();
+    assert_eq!(values, vec![100, 90, 1_000, 1_120, 5, 5, 100, 5, 10, 15]);
+    assert_eq!(data.len(), 89);
+}
 
-    #[test]
-    fn pumpswap_pool_state_decoder_rejects_wrong_discriminator_and_truncated_data() {
-        assert!(decode_pumpswap_pool_state(&vec![0u8; 244]).is_err());
-        let mut data = vec![0u8; 261];
-        assert!(decode_pumpswap_pool_state(&data).is_err());
-        data[..8].copy_from_slice(&PUMP_SWAP_POOL_DISCRIMINATOR);
-        assert!(decode_pumpswap_pool_state(&data).is_ok());
-    }
-
-    #[test]
-    fn pumpswap_simulation_return_data_encodes_exact_balance_deltas_and_cost_budgets() {
-        let data = pumpswap_simulation_return_data(100, 90, 1_000, 1_120, 5, 5, 100, 5, 10, 15);
-        assert_eq!(&data[..8], &PUMP_SWAP_SIMULATION_RETURN_DISCRIMINATOR);
-        assert_eq!(data[8], 1);
-        let values: Vec<u64> = data[9..].chunks_exact(8)
-            .map(|chunk| u64::from_le_bytes(chunk.try_into().unwrap()))
-            .collect();
-        assert_eq!(values, vec![100, 90, 1_000, 1_120, 5, 5, 100, 5, 10, 15]);
-        assert_eq!(data.len(), 89);
-    }
-
-    #[test]
-    fn pumpswap_v2_instruction_data_uses_official_idl_discriminators() {
-        let buy = pumpswap_buy_exact_quote_in_v2_data(123, 456);
-        assert_eq!(&buy[..8], &[194, 171, 28, 70, 104, 77, 91, 47]);
-        assert_eq!(&buy[8..16], &123u64.to_le_bytes());
-        assert_eq!(&buy[16..24], &456u64.to_le_bytes());
-        let sell = pumpswap_sell_v2_data(456, 789);
-        assert_eq!(&sell[..8], &[93, 246, 130, 60, 231, 233, 64, 178]);
-        assert_eq!(&sell[8..16], &456u64.to_le_bytes());
-        assert_eq!(&sell[16..24], &789u64.to_le_bytes());
-    }
+#[test]
+fn pumpswap_v2_instruction_data_uses_official_idl_discriminators() {
+    let buy = pumpswap_buy_exact_quote_in_v2_data(123, 456);
+    assert_eq!(&buy[..8], &[194, 171, 28, 70, 104, 77, 91, 47]);
+    assert_eq!(&buy[8..16], &123u64.to_le_bytes());
+    assert_eq!(&buy[16..24], &456u64.to_le_bytes());
+    let sell = pumpswap_sell_v2_data(456, 789);
+    assert_eq!(&sell[..8], &[93, 246, 130, 60, 231, 233, 64, 178]);
+    assert_eq!(&sell[8..16], &456u64.to_le_bytes());
+    assert_eq!(&sell[16..24], &789u64.to_le_bytes());
+}
 
 #[test]
 fn pumpswap_pool_state_decoder_defaults_missing_appended_fields() {
@@ -3248,15 +3569,20 @@ mod raydium_clmm_swap_abi_tests {
 #[cfg(test)]
 mod raydium_clmm_tick_order_tests {
     use super::{
-        validate_clmm_tick_array_order, CLMM_POOL_CURRENT_TICK_OFFSET,
-        CLMM_POOL_STATUS_OFFSET, CLMM_POOL_SWAP_DISABLED_MASK,
-        CLMM_POOL_TICK_SPACING_OFFSET,
+        validate_clmm_tick_array_order, CLMM_POOL_CURRENT_TICK_OFFSET, CLMM_POOL_STATUS_OFFSET,
+        CLMM_POOL_SWAP_DISABLED_MASK, CLMM_POOL_TICK_SPACING_OFFSET,
     };
 
     #[test]
     fn allows_seven_tick_arrays_with_or_without_bitmap_extension() {
-        assert_eq!(super::validate_clmm_remaining_account_count(7, false).unwrap(), 7);
-        assert_eq!(super::validate_clmm_remaining_account_count(8, true).unwrap(), 7);
+        assert_eq!(
+            super::validate_clmm_remaining_account_count(7, false).unwrap(),
+            7
+        );
+        assert_eq!(
+            super::validate_clmm_remaining_account_count(8, true).unwrap(),
+            7
+        );
     }
 
     #[test]
@@ -3330,12 +3656,10 @@ mod deployment_id_tests {
     }
 }
 
-
 #[cfg(test)]
 mod meteora_bin_array_direction_tests {
     use super::{
-        meteora_bin_array_direction_matches,
-        meteora_bin_array_index_is_in_swap_direction,
+        meteora_bin_array_direction_matches, meteora_bin_array_index_is_in_swap_direction,
     };
 
     #[test]
@@ -3367,7 +3691,6 @@ mod meteora_bin_array_direction_tests {
     }
 }
 
-
 #[cfg(test)]
 mod orca_fixed_tick_array_layout_tests {
     use super::{ORCA_TICK_ARRAY_LEN, ORCA_TICK_ARRAY_WHIRLPOOL_OFFSET};
@@ -3397,9 +3720,7 @@ mod orca_fixed_tick_array_layout_tests {
         assert_eq!(data[40], 1);
         assert_eq!(data.len(), 41);
     }
-
 }
-
 
 #[cfg(test)]
 mod raydium_clmm_simulation_return_tests {
@@ -3410,11 +3731,11 @@ mod raydium_clmm_simulation_return_tests {
         let data = raydium_clmm_simulation_return_data(100, 90, 1_000, 1_120, 5, 5, 100, 5, 10, 15);
         assert_eq!(&data[..8], b"APXCLM01");
         assert_eq!(data[8], 1);
-        let values: Vec<u64> = data[9..].chunks_exact(8)
+        let values: Vec<u64> = data[9..]
+            .chunks_exact(8)
             .map(|chunk| u64::from_le_bytes(chunk.try_into().unwrap()))
             .collect();
         assert_eq!(values, vec![100, 90, 1_000, 1_120, 5, 5, 100, 5, 10, 15]);
         assert_eq!(data.len(), 89);
     }
 }
-

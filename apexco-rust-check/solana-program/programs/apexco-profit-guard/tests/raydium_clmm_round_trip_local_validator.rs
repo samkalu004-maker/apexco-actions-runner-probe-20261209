@@ -1,23 +1,14 @@
 use anchor_lang::{
     solana_program::{
-        account_info::AccountInfo,
-        bpf_loader,
-        entrypoint::ProgramResult,
-        program_error::ProgramError,
-        program_option::COption,
-        program_pack::Pack,
-        pubkey::Pubkey,
+        account_info::AccountInfo, bpf_loader, entrypoint::ProgramResult,
+        program_error::ProgramError, program_option::COption, program_pack::Pack, pubkey::Pubkey,
         system_program,
     },
     InstructionData, ToAccountMetas,
 };
 use anchor_spl::token::spl_token;
 use solana_program_test::{processor, ProgramTest, ProgramTestContext};
-use solana_sdk::{
-    account::Account as SolanaAccount,
-    signature::Signer,
-    transaction::Transaction,
-};
+use solana_sdk::{account::Account as SolanaAccount, signature::Signer, transaction::Transaction};
 use std::sync::{
     atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     Mutex,
@@ -35,7 +26,13 @@ static LAST_CLMM_SELL_INPUT: AtomicU64 = AtomicU64::new(0);
 static TEST_LOCK: Mutex<()> = Mutex::new(());
 
 fn raw_account(owner: Pubkey, data: Vec<u8>) -> SolanaAccount {
-    SolanaAccount { lamports: 1_000_000_000, data, owner, executable: false, rent_epoch: 0 }
+    SolanaAccount {
+        lamports: 1_000_000_000,
+        data,
+        owner,
+        executable: false,
+        rent_epoch: 0,
+    }
 }
 
 fn executable_account() -> SolanaAccount {
@@ -81,13 +78,22 @@ fn write_key(data: &mut [u8], offset: usize, key: Pubkey) {
     data[offset..offset + 32].copy_from_slice(key.as_ref());
 }
 
-fn raw_swap_transfer(source: &AccountInfo, destination: &AccountInfo, amount_in: u64, amount_out: u64) -> ProgramResult {
+fn raw_swap_transfer(
+    source: &AccountInfo,
+    destination: &AccountInfo,
+    amount_in: u64,
+    amount_out: u64,
+) -> ProgramResult {
     let mut source_data = source.try_borrow_mut_data()?;
     let mut destination_data = destination.try_borrow_mut_data()?;
     let source_amount = u64::from_le_bytes(source_data[64..72].try_into().unwrap());
     let destination_amount = u64::from_le_bytes(destination_data[64..72].try_into().unwrap());
-    let next_source = source_amount.checked_sub(amount_in).ok_or(ProgramError::InsufficientFunds)?;
-    let next_destination = destination_amount.checked_add(amount_out).ok_or(ProgramError::InvalidArgument)?;
+    let next_source = source_amount
+        .checked_sub(amount_in)
+        .ok_or(ProgramError::InsufficientFunds)?;
+    let next_destination = destination_amount
+        .checked_add(amount_out)
+        .ok_or(ProgramError::InvalidArgument)?;
     source_data[64..72].copy_from_slice(&next_source.to_le_bytes());
     destination_data[64..72].copy_from_slice(&next_destination.to_le_bytes());
     Ok(())
@@ -103,7 +109,9 @@ fn mock_raydium_clmm(_program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]
     }
     let amount_in = u64::from_le_bytes(data[8..16].try_into().unwrap());
     let amount_out = u64::from_le_bytes(data[16..24].try_into().unwrap());
-    if call_index == 1 { LAST_CLMM_SELL_INPUT.store(amount_in, Ordering::SeqCst); }
+    if call_index == 1 {
+        LAST_CLMM_SELL_INPUT.store(amount_in, Ordering::SeqCst);
+    }
     raw_swap_transfer(&accounts[3], &accounts[4], amount_in, amount_out)
 }
 
@@ -145,7 +153,12 @@ fn add_pool(test: &mut ProgramTest, base_mint: Pubkey, intermediate_mint: Pubkey
     let base_vault = Pubkey::new_unique();
     let intermediate_vault = Pubkey::new_unique();
     let (state, bump) = Pubkey::find_program_address(
-        &[b"pool", config.as_ref(), base_mint.as_ref(), intermediate_mint.as_ref()],
+        &[
+            b"pool",
+            config.as_ref(),
+            base_mint.as_ref(),
+            intermediate_mint.as_ref(),
+        ],
         &RAYDIUM_CLMM_PROGRAM_ID,
     );
     let mut pool_data = vec![0u8; 1_544];
@@ -162,14 +175,21 @@ fn add_pool(test: &mut ProgramTest, base_mint: Pubkey, intermediate_mint: Pubkey
     pool_data[389] = 0;
     test.add_account(state, raw_account(RAYDIUM_CLMM_PROGRAM_ID, pool_data));
     test.add_account(config, raw_account(RAYDIUM_CLMM_PROGRAM_ID, vec![0; 256]));
-    test.add_account(observation, raw_account(RAYDIUM_CLMM_PROGRAM_ID, vec![0; 256]));
+    test.add_account(
+        observation,
+        raw_account(RAYDIUM_CLMM_PROGRAM_ID, vec![0; 256]),
+    );
     test.add_account(base_vault, token_account(base_mint, state, 1_000_000));
-    test.add_account(intermediate_vault, token_account(intermediate_mint, state, 1_000_000));
+    test.add_account(
+        intermediate_vault,
+        token_account(intermediate_mint, state, 1_000_000),
+    );
 
     let bitmap = Pubkey::find_program_address(
         &[b"pool_tick_array_bitmap_extension", state.as_ref()],
         &RAYDIUM_CLMM_PROGRAM_ID,
-    ).0;
+    )
+    .0;
     let mut bitmap_data = vec![0u8; 1_832];
     bitmap_data[..8].copy_from_slice(&CLMM_BITMAP_DISCRIMINATOR);
     write_key(&mut bitmap_data, 8, state);
@@ -186,21 +206,39 @@ fn add_pool(test: &mut ProgramTest, base_mint: Pubkey, intermediate_mint: Pubkey
     tick_data[40..44].copy_from_slice(&start_tick.to_le_bytes());
     test.add_account(tick_array, raw_account(RAYDIUM_CLMM_PROGRAM_ID, tick_data));
 
-    PoolFixture { state, config, observation, base_vault, intermediate_vault, bitmap, tick_array }
+    PoolFixture {
+        state,
+        config,
+        observation,
+        base_vault,
+        intermediate_vault,
+        bitmap,
+        tick_array,
+    }
 }
 
 async fn setup() -> (ProgramTestContext, Fixtures) {
     setup_with_intermediate_balance(0).await
 }
 
-async fn setup_with_intermediate_balance(initial_intermediate_balance: u64) -> (ProgramTestContext, Fixtures) {
+async fn setup_with_intermediate_balance(
+    initial_intermediate_balance: u64,
+) -> (ProgramTestContext, Fixtures) {
     let mut test = ProgramTest::new(
         "apexco_profit_guard",
         apexco_profit_guard::ID,
         processor!(anchor_entrypoint_for_program_test),
     );
-    test.add_program("raydium_clmm_mock", RAYDIUM_CLMM_PROGRAM_ID, processor!(mock_raydium_clmm));
-    test.add_program("spl_token", spl_token::ID, processor!(spl_token::processor::Processor::process));
+    test.add_program(
+        "raydium_clmm_mock",
+        RAYDIUM_CLMM_PROGRAM_ID,
+        processor!(mock_raydium_clmm),
+    );
+    test.add_program(
+        "spl_token",
+        spl_token::ID,
+        processor!(spl_token::processor::Processor::process),
+    );
     test.add_account(TOKEN_2022_PROGRAM_ID, executable_account());
     test.add_account(MEMO_PROGRAM_ID, executable_account());
 
@@ -214,16 +252,32 @@ async fn setup_with_intermediate_balance(initial_intermediate_balance: u64) -> (
     test.add_account(base_mint, mint_account(payer));
     test.add_account(intermediate_mint, mint_account(payer));
     test.add_account(base_user, token_account(base_mint, payer, 1_000));
-    test.add_account(intermediate_user, token_account(intermediate_mint, payer, initial_intermediate_balance));
+    test.add_account(
+        intermediate_user,
+        token_account(intermediate_mint, payer, initial_intermediate_balance),
+    );
 
     let pool_a = add_pool(&mut test, base_mint, intermediate_mint);
     let pool_b = add_pool(&mut test, base_mint, intermediate_mint);
-    (test.start_with_context().await, Fixtures {
-        base_mint, intermediate_mint, base_user, intermediate_user, authority, pool_a, pool_b,
-    })
+    (
+        test.start_with_context().await,
+        Fixtures {
+            base_mint,
+            intermediate_mint,
+            base_user,
+            intermediate_user,
+            authority,
+            pool_a,
+            pool_b,
+        },
+    )
 }
 
-fn round_trip_ix(fixtures: &Fixtures, payer: Pubkey, min_profit: u64) -> anchor_lang::solana_program::instruction::Instruction {
+fn round_trip_ix(
+    fixtures: &Fixtures,
+    payer: Pubkey,
+    min_profit: u64,
+) -> anchor_lang::solana_program::instruction::Instruction {
     let accounts = accounts::GuardedRaydiumClmmRoundTrip {
         payer,
         base_token_account: fixtures.base_user,
@@ -248,9 +302,15 @@ fn round_trip_ix(fixtures: &Fixtures, payer: Pubkey, min_profit: u64) -> anchor_
     let mut metas = accounts.to_account_metas(None);
     metas.extend([
         anchor_lang::solana_program::instruction::AccountMeta::new(fixtures.pool_a.bitmap, false),
-        anchor_lang::solana_program::instruction::AccountMeta::new(fixtures.pool_a.tick_array, false),
+        anchor_lang::solana_program::instruction::AccountMeta::new(
+            fixtures.pool_a.tick_array,
+            false,
+        ),
         anchor_lang::solana_program::instruction::AccountMeta::new(fixtures.pool_b.bitmap, false),
-        anchor_lang::solana_program::instruction::AccountMeta::new(fixtures.pool_b.tick_array, false),
+        anchor_lang::solana_program::instruction::AccountMeta::new(
+            fixtures.pool_b.tick_array,
+            false,
+        ),
     ]);
     let data = instruction::GuardedRaydiumClmmRoundTrip {
         amount_in: 100,
@@ -263,7 +323,8 @@ fn round_trip_ix(fixtures: &Fixtures, payer: Pubkey, min_profit: u64) -> anchor_
         network_fee_budget_lamports: 0,
         priority_fee_budget_lamports: 0,
         jito_tip_budget_lamports: 0,
-    }.data();
+    }
+    .data();
     anchor_lang::solana_program::instruction::Instruction {
         program_id: apexco_profit_guard::ID,
         accounts: metas,
@@ -272,17 +333,34 @@ fn round_trip_ix(fixtures: &Fixtures, payer: Pubkey, min_profit: u64) -> anchor_
 }
 
 async fn token_amount(context: &mut ProgramTestContext, address: Pubkey) -> u64 {
-    let account = context.banks_client.get_account(address).await.unwrap().unwrap();
-    spl_token::state::Account::unpack(&account.data).unwrap().amount
+    let account = context
+        .banks_client
+        .get_account(address)
+        .await
+        .unwrap()
+        .unwrap();
+    spl_token::state::Account::unpack(&account.data)
+        .unwrap()
+        .amount
 }
 
-async fn send(context: &mut ProgramTestContext, fixtures: &Fixtures, min_profit: u64, fail_second: bool) -> Result<(), Box<dyn std::error::Error>> {
+async fn send(
+    context: &mut ProgramTestContext,
+    fixtures: &Fixtures,
+    min_profit: u64,
+    fail_second: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
     FAIL_SECOND_CLMM_CPI.store(fail_second, Ordering::SeqCst);
     CLMM_CPI_COUNT.store(0, Ordering::SeqCst);
     LAST_CLMM_SELL_INPUT.store(0, Ordering::SeqCst);
     let ix = round_trip_ix(fixtures, fixtures.authority.pubkey(), min_profit);
     let blockhash = context.banks_client.get_latest_blockhash().await.unwrap();
-    let tx = Transaction::new_signed_with_payer(&[ix], Some(&context.payer.pubkey()), &[&context.payer, &fixtures.authority], blockhash);
+    let tx = Transaction::new_signed_with_payer(
+        &[ix],
+        Some(&context.payer.pubkey()),
+        &[&context.payer, &fixtures.authority],
+        blockhash,
+    );
     let result = context.banks_client.process_transaction(tx).await;
     FAIL_SECOND_CLMM_CPI.store(false, Ordering::SeqCst);
     result?;
@@ -295,7 +373,10 @@ async fn local_validator_executes_two_clmm_swaps_with_separate_bitmap_groups() {
     let (mut context, fixtures) = setup().await;
     send(&mut context, &fixtures, 10, false).await.unwrap();
     assert_eq!(token_amount(&mut context, fixtures.base_user).await, 1_010);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 0);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        0
+    );
 }
 
 #[tokio::test]
@@ -304,7 +385,10 @@ async fn local_validator_sell_spends_only_first_leg_delta_and_preserves_existing
     let (mut context, fixtures) = setup_with_intermediate_balance(55).await;
     send(&mut context, &fixtures, 10, false).await.unwrap();
     assert_eq!(LAST_CLMM_SELL_INPUT.load(Ordering::SeqCst), 120);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 55);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        55
+    );
     assert_eq!(token_amount(&mut context, fixtures.base_user).await, 1_010);
 }
 
@@ -315,10 +399,18 @@ async fn local_validator_rejects_wrong_intermediate_mint() {
     let mut ix = round_trip_ix(&fixtures, fixtures.authority.pubkey(), 10);
     ix.accounts[4].pubkey = WRAPPED_SOL_MINT;
     let blockhash = context.banks_client.get_latest_blockhash().await.unwrap();
-    let tx = Transaction::new_signed_with_payer(&[ix], Some(&context.payer.pubkey()), &[&context.payer, &fixtures.authority], blockhash);
+    let tx = Transaction::new_signed_with_payer(
+        &[ix],
+        Some(&context.payer.pubkey()),
+        &[&context.payer, &fixtures.authority],
+        blockhash,
+    );
     assert!(context.banks_client.process_transaction(tx).await.is_err());
     assert_eq!(token_amount(&mut context, fixtures.base_user).await, 1_000);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 0);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        0
+    );
 }
 
 #[tokio::test]
@@ -328,10 +420,18 @@ async fn local_validator_rejects_pool_a_vault_from_pool_b() {
     let mut ix = round_trip_ix(&fixtures, fixtures.authority.pubkey(), 10);
     ix.accounts[8].pubkey = fixtures.pool_b.base_vault;
     let blockhash = context.banks_client.get_latest_blockhash().await.unwrap();
-    let tx = Transaction::new_signed_with_payer(&[ix], Some(&context.payer.pubkey()), &[&context.payer, &fixtures.authority], blockhash);
+    let tx = Transaction::new_signed_with_payer(
+        &[ix],
+        Some(&context.payer.pubkey()),
+        &[&context.payer, &fixtures.authority],
+        blockhash,
+    );
     assert!(context.banks_client.process_transaction(tx).await.is_err());
     assert_eq!(token_amount(&mut context, fixtures.base_user).await, 1_000);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 0);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        0
+    );
 }
 
 #[tokio::test]
@@ -341,10 +441,18 @@ async fn local_validator_rejects_insufficient_user_input_balance() {
     let mut ix = round_trip_ix(&fixtures, fixtures.authority.pubkey(), 10);
     ix.data[8..16].copy_from_slice(&2_000u64.to_le_bytes());
     let blockhash = context.banks_client.get_latest_blockhash().await.unwrap();
-    let tx = Transaction::new_signed_with_payer(&[ix], Some(&context.payer.pubkey()), &[&context.payer, &fixtures.authority], blockhash);
+    let tx = Transaction::new_signed_with_payer(
+        &[ix],
+        Some(&context.payer.pubkey()),
+        &[&context.payer, &fixtures.authority],
+        blockhash,
+    );
     assert!(context.banks_client.process_transaction(tx).await.is_err());
     assert_eq!(token_amount(&mut context, fixtures.base_user).await, 1_000);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 0);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        0
+    );
 }
 
 #[tokio::test]
@@ -353,7 +461,10 @@ async fn local_validator_rolls_back_first_clmm_swap_when_second_cpi_fails() {
     let (mut context, fixtures) = setup().await;
     assert!(send(&mut context, &fixtures, 10, true).await.is_err());
     assert_eq!(token_amount(&mut context, fixtures.base_user).await, 1_000);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 0);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        0
+    );
 }
 
 #[tokio::test]
@@ -362,9 +473,11 @@ async fn local_validator_rolls_back_both_clmm_swaps_when_net_profit_floor_fails(
     let (mut context, fixtures) = setup().await;
     assert!(send(&mut context, &fixtures, 20, false).await.is_err());
     assert_eq!(token_amount(&mut context, fixtures.base_user).await, 1_000);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 0);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        0
+    );
 }
-
 
 #[tokio::test]
 async fn local_validator_rejects_pool_a_tick_array_reused_for_pool_b() {
@@ -382,5 +495,8 @@ async fn local_validator_rejects_pool_a_tick_array_reused_for_pool_b() {
     );
     assert!(context.banks_client.process_transaction(tx).await.is_err());
     assert_eq!(token_amount(&mut context, fixtures.base_user).await, 1_000);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 0);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        0
+    );
 }

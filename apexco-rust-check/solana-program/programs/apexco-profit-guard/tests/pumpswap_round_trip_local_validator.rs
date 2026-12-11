@@ -1,12 +1,7 @@
 use anchor_lang::{
     solana_program::{
-        account_info::AccountInfo,
-        entrypoint::ProgramResult,
-        program_error::ProgramError,
-        program_option::COption,
-        program_pack::Pack,
-        pubkey::Pubkey,
-        system_program,
+        account_info::AccountInfo, entrypoint::ProgramResult, program_error::ProgramError,
+        program_option::COption, program_pack::Pack, pubkey::Pubkey, system_program,
     },
     InstructionData, ToAccountMetas,
 };
@@ -17,19 +12,28 @@ use solana_sdk::{
     signature::{Keypair, Signer},
     transaction::Transaction,
 };
-use std::sync::{atomic::{AtomicBool, AtomicU64, Ordering}, Mutex};
+use std::sync::{
+    atomic::{AtomicBool, AtomicU64, Ordering},
+    Mutex,
+};
 
 use apexco_profit_guard::{
-    PUMP_FEES_CONFIG_DISCRIMINATOR, PUMP_FEES_PROGRAM_ID, PUMP_SWAP_GLOBAL_CONFIG_DISCRIMINATOR,
-    PUMP_SWAP_POOL_DISCRIMINATOR, PUMP_SWAP_PROGRAM_ID, WRAPPED_SOL_MINT,
-    PUMP_SWAP_BUY_EXACT_QUOTE_IN_V2_DISCRIMINATOR, PUMP_SWAP_SELL_V2_DISCRIMINATOR,
-    ASSOCIATED_TOKEN_PROGRAM_ID,
+    ASSOCIATED_TOKEN_PROGRAM_ID, PUMP_FEES_CONFIG_DISCRIMINATOR, PUMP_FEES_PROGRAM_ID,
+    PUMP_SWAP_BUY_EXACT_QUOTE_IN_V2_DISCRIMINATOR, PUMP_SWAP_GLOBAL_CONFIG_DISCRIMINATOR,
+    PUMP_SWAP_POOL_DISCRIMINATOR, PUMP_SWAP_PROGRAM_ID, PUMP_SWAP_SELL_V2_DISCRIMINATOR,
+    WRAPPED_SOL_MINT,
 };
 
 #[test]
 fn pumpswap_v2_discriminators_match_the_pinned_upstream_idl() {
-    assert_eq!(PUMP_SWAP_BUY_EXACT_QUOTE_IN_V2_DISCRIMINATOR, [194, 171, 28, 70, 104, 77, 91, 47]);
-    assert_eq!(PUMP_SWAP_SELL_V2_DISCRIMINATOR, [93, 246, 130, 60, 231, 233, 64, 178]);
+    assert_eq!(
+        PUMP_SWAP_BUY_EXACT_QUOTE_IN_V2_DISCRIMINATOR,
+        [194, 171, 28, 70, 104, 77, 91, 47]
+    );
+    assert_eq!(
+        PUMP_SWAP_SELL_V2_DISCRIMINATOR,
+        [93, 246, 130, 60, 231, 233, 64, 178]
+    );
 }
 
 static FAIL_SECOND_PUMPSWAP_CPI: AtomicBool = AtomicBool::new(false);
@@ -37,7 +41,13 @@ static LAST_PUMPSWAP_SELL_INPUT: AtomicU64 = AtomicU64::new(0);
 static LOCAL_VALIDATOR_TEST_LOCK: Mutex<()> = Mutex::new(());
 
 fn raw_account(owner: Pubkey, data: Vec<u8>) -> SolanaAccount {
-    SolanaAccount { lamports: 1_000_000_000, data, owner, executable: false, rent_epoch: 0 }
+    SolanaAccount {
+        lamports: 1_000_000_000,
+        data,
+        owner,
+        executable: false,
+        rent_epoch: 0,
+    }
 }
 
 fn mint_account(authority: Pubkey) -> SolanaAccount {
@@ -78,8 +88,12 @@ fn raw_transfer(source: &AccountInfo, destination: &AccountInfo, amount: u64) ->
     let mut destination_data = destination.try_borrow_mut_data()?;
     let source_amount = u64::from_le_bytes(source_data[64..72].try_into().unwrap());
     let destination_amount = u64::from_le_bytes(destination_data[64..72].try_into().unwrap());
-    let next_source = source_amount.checked_sub(amount).ok_or(ProgramError::InsufficientFunds)?;
-    let next_destination = destination_amount.checked_add(amount).ok_or(ProgramError::InvalidArgument)?;
+    let next_source = source_amount
+        .checked_sub(amount)
+        .ok_or(ProgramError::InsufficientFunds)?;
+    let next_destination = destination_amount
+        .checked_add(amount)
+        .ok_or(ProgramError::InvalidArgument)?;
     source_data[64..72].copy_from_slice(&next_source.to_le_bytes());
     destination_data[64..72].copy_from_slice(&next_destination.to_le_bytes());
     Ok(())
@@ -146,7 +160,13 @@ fn add_pumpswap_pool(
 ) -> (Pubkey, Pubkey, Pubkey) {
     let index_seed = index.to_le_bytes();
     let (pool, bump) = Pubkey::find_program_address(
-        &[b"pool", &index_seed, creator.as_ref(), base_mint.as_ref(), quote_mint.as_ref()],
+        &[
+            b"pool",
+            &index_seed,
+            creator.as_ref(),
+            base_mint.as_ref(),
+            quote_mint.as_ref(),
+        ],
         &PUMP_SWAP_PROGRAM_ID,
     );
     let base_vault = Pubkey::new_unique();
@@ -175,11 +195,15 @@ async fn setup() -> (ProgramTestContext, Fixtures) {
     setup_with_intermediate_balance(0).await
 }
 
-async fn setup_with_intermediate_balance(initial_intermediate_balance: u64) -> (ProgramTestContext, Fixtures) {
+async fn setup_with_intermediate_balance(
+    initial_intermediate_balance: u64,
+) -> (ProgramTestContext, Fixtures) {
     setup_with_liquidity(initial_intermediate_balance, 10_000).await
 }
 
-async fn setup_with_pool_b_quote_reserve(pool_b_quote_reserve: u64) -> (ProgramTestContext, Fixtures) {
+async fn setup_with_pool_b_quote_reserve(
+    pool_b_quote_reserve: u64,
+) -> (ProgramTestContext, Fixtures) {
     setup_with_liquidity(0, pool_b_quote_reserve).await
 }
 
@@ -192,8 +216,16 @@ async fn setup_with_liquidity(
         apexco_profit_guard::ID,
         processor!(anchor_entrypoint_for_program_test),
     );
-    test.add_program("pump_swap_mock", PUMP_SWAP_PROGRAM_ID, processor!(mock_pumpswap));
-    test.add_program("spl_token", spl_token::ID, processor!(spl_token::processor::Processor::process));
+    test.add_program(
+        "pump_swap_mock",
+        PUMP_SWAP_PROGRAM_ID,
+        processor!(mock_pumpswap),
+    );
+    test.add_program(
+        "spl_token",
+        spl_token::ID,
+        processor!(spl_token::processor::Processor::process),
+    );
 
     let authority = Keypair::new();
     let payer = authority.pubkey();
@@ -204,30 +236,59 @@ async fn setup_with_liquidity(
     test.add_account(WRAPPED_SOL_MINT, mint_account(payer));
     test.add_account(intermediate_mint, mint_account(payer));
     test.add_account(wsol_user, token_account(WRAPPED_SOL_MINT, payer, 1_000));
-    test.add_account(intermediate_user, token_account(intermediate_mint, payer, initial_intermediate_balance));
+    test.add_account(
+        intermediate_user,
+        token_account(intermediate_mint, payer, initial_intermediate_balance),
+    );
 
-    let (pool_a, pool_a_base_vault, pool_a_quote_vault) =
-        add_pumpswap_pool(&mut test, Pubkey::new_unique(), 1, intermediate_mint, WRAPPED_SOL_MINT, 10_000, 10_000);
-    let (pool_b, pool_b_base_vault, pool_b_quote_vault) =
-        add_pumpswap_pool(&mut test, Pubkey::new_unique(), 2, intermediate_mint, WRAPPED_SOL_MINT, 10_000, pool_b_quote_reserve);
+    let (pool_a, pool_a_base_vault, pool_a_quote_vault) = add_pumpswap_pool(
+        &mut test,
+        Pubkey::new_unique(),
+        1,
+        intermediate_mint,
+        WRAPPED_SOL_MINT,
+        10_000,
+        10_000,
+    );
+    let (pool_b, pool_b_base_vault, pool_b_quote_vault) = add_pumpswap_pool(
+        &mut test,
+        Pubkey::new_unique(),
+        2,
+        intermediate_mint,
+        WRAPPED_SOL_MINT,
+        10_000,
+        pool_b_quote_reserve,
+    );
 
     let global_config = Pubkey::find_program_address(&[b"global_config"], &PUMP_SWAP_PROGRAM_ID).0;
     let mut global_data = vec![0u8; 949];
     global_data[..8].copy_from_slice(&PUMP_SWAP_GLOBAL_CONFIG_DISCRIMINATOR);
     let buyback_wallet = Pubkey::new_unique();
     write_key(&mut global_data, 643, buyback_wallet);
-    test.add_account(global_config, raw_account(PUMP_SWAP_PROGRAM_ID, global_data));
+    test.add_account(
+        global_config,
+        raw_account(PUMP_SWAP_PROGRAM_ID, global_data),
+    );
 
     let buyback_ata = Pubkey::find_program_address(
-        &[buyback_wallet.as_ref(), spl_token::ID.as_ref(), WRAPPED_SOL_MINT.as_ref()],
+        &[
+            buyback_wallet.as_ref(),
+            spl_token::ID.as_ref(),
+            WRAPPED_SOL_MINT.as_ref(),
+        ],
         &ASSOCIATED_TOKEN_PROGRAM_ID,
-    ).0;
-    test.add_account(buyback_ata, token_account(WRAPPED_SOL_MINT, buyback_wallet, 0));
+    )
+    .0;
+    test.add_account(
+        buyback_ata,
+        token_account(WRAPPED_SOL_MINT, buyback_wallet, 0),
+    );
 
     let fee_config = Pubkey::find_program_address(
         &[b"fee_config", PUMP_SWAP_PROGRAM_ID.as_ref()],
         &PUMP_FEES_PROGRAM_ID,
-    ).0;
+    )
+    .0;
     let mut fee_data = vec![0u8; 8];
     fee_data.copy_from_slice(&PUMP_FEES_CONFIG_DISCRIMINATOR);
     test.add_account(fee_config, raw_account(PUMP_FEES_PROGRAM_ID, fee_data));
@@ -235,34 +296,53 @@ async fn setup_with_liquidity(
     let user_volume = Pubkey::find_program_address(
         &[b"user_volume_accumulator", payer.as_ref()],
         &PUMP_SWAP_PROGRAM_ID,
-    ).0;
+    )
+    .0;
     let mut user_volume_data = vec![0u8; 82];
     user_volume_data[..8].copy_from_slice(&[86, 255, 112, 14, 102, 53, 154, 250]);
     write_key(&mut user_volume_data, 8, payer);
-    test.add_account(user_volume, raw_account(PUMP_SWAP_PROGRAM_ID, user_volume_data));
-    let event_authority = Pubkey::find_program_address(&[b"__event_authority"], &PUMP_SWAP_PROGRAM_ID).0;
+    test.add_account(
+        user_volume,
+        raw_account(PUMP_SWAP_PROGRAM_ID, user_volume_data),
+    );
+    let event_authority =
+        Pubkey::find_program_address(&[b"__event_authority"], &PUMP_SWAP_PROGRAM_ID).0;
     test.add_account(event_authority, raw_account(system_program::ID, vec![]));
 
     let context = test.start_with_context().await;
     let fixtures = Fixtures {
         authority,
         buyback_ata,
-        intermediate_mint, wsol_user, intermediate_user, pool_a, pool_b,
-        pool_a_base_vault, pool_a_quote_vault, pool_b_base_vault, pool_b_quote_vault,
+        intermediate_mint,
+        wsol_user,
+        intermediate_user,
+        pool_a,
+        pool_b,
+        pool_a_base_vault,
+        pool_a_quote_vault,
+        pool_b_base_vault,
+        pool_b_quote_vault,
     };
     (context, fixtures)
 }
 
-fn round_trip_instruction(fixtures: &Fixtures) -> anchor_lang::solana_program::instruction::Instruction {
+fn round_trip_instruction(
+    fixtures: &Fixtures,
+) -> anchor_lang::solana_program::instruction::Instruction {
     let payer = fixtures.authority.pubkey();
     let global_config = Pubkey::find_program_address(&[b"global_config"], &PUMP_SWAP_PROGRAM_ID).0;
     let user_volume = Pubkey::find_program_address(
-        &[b"user_volume_accumulator", payer.as_ref()], &PUMP_SWAP_PROGRAM_ID,
-    ).0;
+        &[b"user_volume_accumulator", payer.as_ref()],
+        &PUMP_SWAP_PROGRAM_ID,
+    )
+    .0;
     let fee_config = Pubkey::find_program_address(
-        &[b"fee_config", PUMP_SWAP_PROGRAM_ID.as_ref()], &PUMP_FEES_PROGRAM_ID,
-    ).0;
-    let event_authority = Pubkey::find_program_address(&[b"__event_authority"], &PUMP_SWAP_PROGRAM_ID).0;
+        &[b"fee_config", PUMP_SWAP_PROGRAM_ID.as_ref()],
+        &PUMP_FEES_PROGRAM_ID,
+    )
+    .0;
+    let event_authority =
+        Pubkey::find_program_address(&[b"__event_authority"], &PUMP_SWAP_PROGRAM_ID).0;
     let accounts = apexco_profit_guard::accounts::GuardedPumpSwapRoundTrip {
         payer,
         wsol_token_account: fixtures.wsol_user,
@@ -292,7 +372,8 @@ fn round_trip_instruction(fixtures: &Fixtures) -> anchor_lang::solana_program::i
         network_fee_budget_lamports: 0,
         priority_fee_budget_lamports: 0,
         jito_tip_budget_lamports: 0,
-    }.data();
+    }
+    .data();
     anchor_lang::solana_program::instruction::Instruction {
         program_id: apexco_profit_guard::ID,
         accounts: accounts.to_account_metas(None),
@@ -301,16 +382,32 @@ fn round_trip_instruction(fixtures: &Fixtures) -> anchor_lang::solana_program::i
 }
 
 async fn token_amount(context: &mut ProgramTestContext, address: Pubkey) -> u64 {
-    let account = context.banks_client.get_account(address).await.unwrap().unwrap();
-    spl_token::state::Account::unpack(&account.data).unwrap().amount
+    let account = context
+        .banks_client
+        .get_account(address)
+        .await
+        .unwrap()
+        .unwrap();
+    spl_token::state::Account::unpack(&account.data)
+        .unwrap()
+        .amount
 }
 
-async fn send_round_trip(context: &mut ProgramTestContext, fixtures: &Fixtures, fail_second: bool) -> Result<(), Box<dyn std::error::Error>> {
+async fn send_round_trip(
+    context: &mut ProgramTestContext,
+    fixtures: &Fixtures,
+    fail_second: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
     FAIL_SECOND_PUMPSWAP_CPI.store(fail_second, Ordering::SeqCst);
     LAST_PUMPSWAP_SELL_INPUT.store(0, Ordering::SeqCst);
     let ix = round_trip_instruction(fixtures);
     let blockhash = context.banks_client.get_latest_blockhash().await.unwrap();
-    let tx = Transaction::new_signed_with_payer(&[ix], Some(&context.payer.pubkey()), &[&context.payer, &fixtures.authority], blockhash);
+    let tx = Transaction::new_signed_with_payer(
+        &[ix],
+        Some(&context.payer.pubkey()),
+        &[&context.payer, &fixtures.authority],
+        blockhash,
+    );
     let result = context.banks_client.process_transaction(tx).await;
     FAIL_SECOND_PUMPSWAP_CPI.store(false, Ordering::SeqCst);
     result?;
@@ -321,18 +418,28 @@ async fn send_round_trip(context: &mut ProgramTestContext, fixtures: &Fixtures, 
 async fn local_validator_executes_pumpswap_round_trip_with_balance_delta_guard() {
     let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap();
     let (mut context, fixtures) = setup().await;
-    send_round_trip(&mut context, &fixtures, false).await.unwrap();
+    send_round_trip(&mut context, &fixtures, false)
+        .await
+        .unwrap();
     assert_eq!(token_amount(&mut context, fixtures.wsol_user).await, 1_010);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 0);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        0
+    );
 }
 
 #[tokio::test]
 async fn local_validator_sell_spends_only_first_leg_delta_and_preserves_existing_tokens() {
     let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap();
     let (mut context, fixtures) = setup_with_intermediate_balance(55).await;
-    send_round_trip(&mut context, &fixtures, false).await.unwrap();
+    send_round_trip(&mut context, &fixtures, false)
+        .await
+        .unwrap();
     assert_eq!(LAST_PUMPSWAP_SELL_INPUT.load(Ordering::SeqCst), 120);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 55);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        55
+    );
     assert_eq!(token_amount(&mut context, fixtures.wsol_user).await, 1_010);
 }
 
@@ -340,11 +447,15 @@ async fn local_validator_sell_spends_only_first_leg_delta_and_preserves_existing
 async fn local_validator_rolls_back_pumpswap_buy_when_second_sell_cpi_fails() {
     let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap();
     let (mut context, fixtures) = setup().await;
-    assert!(send_round_trip(&mut context, &fixtures, true).await.is_err());
+    assert!(send_round_trip(&mut context, &fixtures, true)
+        .await
+        .is_err());
     assert_eq!(token_amount(&mut context, fixtures.wsol_user).await, 1_000);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 0);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        0
+    );
 }
-
 
 #[tokio::test]
 async fn local_validator_rolls_back_both_pumpswap_legs_when_net_profit_floor_fails() {
@@ -363,7 +474,10 @@ async fn local_validator_rolls_back_both_pumpswap_legs_when_net_profit_floor_fai
     );
     assert!(context.banks_client.process_transaction(tx).await.is_err());
     assert_eq!(token_amount(&mut context, fixtures.wsol_user).await, 1_000);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 0);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        0
+    );
 }
 
 async fn submit_custom_instruction(
@@ -387,9 +501,14 @@ async fn local_validator_reverts_buy_when_second_pool_has_insufficient_quote_liq
     let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap();
     // Pool B's quote vault cannot fund the second-leg WSOL output.
     let (mut context, fixtures) = setup_with_pool_b_quote_reserve(0).await;
-    assert!(send_round_trip(&mut context, &fixtures, false).await.is_err());
+    assert!(send_round_trip(&mut context, &fixtures, false)
+        .await
+        .is_err());
     assert_eq!(token_amount(&mut context, fixtures.wsol_user).await, 1_000);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 0);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        0
+    );
 }
 
 #[tokio::test]
@@ -399,9 +518,14 @@ async fn local_validator_rejects_pool_a_vault_from_another_pool() {
     let mut ix = round_trip_instruction(&fixtures);
     // Account order: payer, user accounts, shared config, then pool A state/base/quote vault.
     ix.accounts[14].pubkey = fixtures.pool_b_base_vault;
-    assert!(submit_custom_instruction(&mut context, &fixtures, ix).await.is_err());
+    assert!(submit_custom_instruction(&mut context, &fixtures, ix)
+        .await
+        .is_err());
     assert_eq!(token_amount(&mut context, fixtures.wsol_user).await, 1_000);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 0);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        0
+    );
 }
 
 #[tokio::test]
@@ -411,9 +535,14 @@ async fn local_validator_rejects_wrong_intermediate_mint() {
     let mut ix = round_trip_instruction(&fixtures);
     // Intermediate mint is account index 4; substituting WSOL violates the distinct-mint guard.
     ix.accounts[4].pubkey = WRAPPED_SOL_MINT;
-    assert!(submit_custom_instruction(&mut context, &fixtures, ix).await.is_err());
+    assert!(submit_custom_instruction(&mut context, &fixtures, ix)
+        .await
+        .is_err());
     assert_eq!(token_amount(&mut context, fixtures.wsol_user).await, 1_000);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 0);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        0
+    );
 }
 
 #[tokio::test]
@@ -423,9 +552,14 @@ async fn local_validator_rejects_forged_global_config_account() {
     let mut ix = round_trip_instruction(&fixtures);
     // GlobalConfig is a PDA owned by PumpSwap; an arbitrary account must not pass.
     ix.accounts[7].pubkey = Pubkey::new_unique();
-    assert!(submit_custom_instruction(&mut context, &fixtures, ix).await.is_err());
+    assert!(submit_custom_instruction(&mut context, &fixtures, ix)
+        .await
+        .is_err());
     assert_eq!(token_amount(&mut context, fixtures.wsol_user).await, 1_000);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 0);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        0
+    );
 }
 
 #[tokio::test]
@@ -435,7 +569,12 @@ async fn local_validator_reverts_when_first_leg_has_insufficient_user_liquidity(
     let mut ix = round_trip_instruction(&fixtures);
     // The WSOL user account holds 1,000 units; request more than that.
     ix.data[8..16].copy_from_slice(&2_000u64.to_le_bytes());
-    assert!(submit_custom_instruction(&mut context, &fixtures, ix).await.is_err());
+    assert!(submit_custom_instruction(&mut context, &fixtures, ix)
+        .await
+        .is_err());
     assert_eq!(token_amount(&mut context, fixtures.wsol_user).await, 1_000);
-    assert_eq!(token_amount(&mut context, fixtures.intermediate_user).await, 0);
+    assert_eq!(
+        token_amount(&mut context, fixtures.intermediate_user).await,
+        0
+    );
 }
