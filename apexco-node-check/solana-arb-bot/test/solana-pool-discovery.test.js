@@ -76,6 +76,7 @@ test('Devnet pool scan verifies token-vault owner, mint and nonzero reserves', a
   ]);
   const calls = [];
   let pumpSwapFilters = null;
+  const requestedAccountKeys = [];
   const fetchImpl = async (_url, options) => {
     const body = JSON.parse(options.body);
     calls.push(body.method);
@@ -724,6 +725,7 @@ test('Devnet scan fetches and validates the Raydium CLMM AmmConfig linked by Poo
       }) };
     }
     if (body.method === 'getMultipleAccounts') {
+      requestedAccountKeys.push(...body.params[0]);
       return { ok: true, json: async () => ({
         result: { context: { slot: 990 }, value: body.params[0].map(address => accounts.get(address) || null) },
       }) };
@@ -732,7 +734,7 @@ test('Devnet scan fetches and validates the Raydium CLMM AmmConfig linked by Poo
   };
   const result = await scanDevnetPools({ fetchImpl, rpcUrl: 'https://devnet.example.invalid' });
   assert.equal(result.pools.length, 1);
-  assert.equal(result.pools[0].raydiumClmmConfigValidated, true, JSON.stringify({ configError: result.pools[0].raydiumClmmConfigError, errors: result.errors }));
+  assert.equal(result.pools[0].raydiumClmmConfigValidated, true, JSON.stringify({ config: result.pools[0].config, expectedConfig: configAddress, requestedAccountKeys, configError: result.pools[0].raydiumClmmConfigError, errors: result.errors }));
   assert.equal(result.accountDataSnapshotConsistent, true);
   assert.equal(result.accountDataSlot, 990);
   assert.equal(result.pools[0].raydiumClmmConfig.tradeFeeRate, 2500);
