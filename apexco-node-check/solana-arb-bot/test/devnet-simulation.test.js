@@ -75,7 +75,7 @@ const route = {
   legA: { poolAddress: POOL_A, programId: PUMP }, legB: { poolAddress: POOL_B, programId: PUMP },
 };
 function fetchMock({ genesis = SOLANA_DEVNET_GENESIS_HASH, err = null, data = null,
-  fee = 5000, cpis = null, slot = 123 } = {}) {
+  fee = 5000, cpis = null, compiledCpis = null, slot = 123 } = {}) {
   const calls = [];
   const fetchImpl = async (_url, options) => {
     const body = JSON.parse(options.body);
