@@ -1,0 +1,33 @@
+name: APEXCO isolated Rust validation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apexco-rust-check/**'
+      - '.github/workflows/apexco-rust-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Install Solana CLI
+        run: sh -c "$(curl -sSfL https://release.anza.xyz/v4.1.2/install)"
+      - name: Add Solana to PATH
+        run: echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Install Anchor CLI
+        run: cargo install anchor-cli --version 1.2.2 --locked
+      - name: Rust formatting
+        working-directory: apexco-rust-check/solana-program
+        run: cargo fmt --all -- --check
+      - name: Cargo tests
+        working-directory: apexco-rust-check/solana-program
+        run: cargo test --workspace --all-targets
+      - name: Anchor build
+        working-directory: apexco-rust-check/solana-program
+        run: anchor build

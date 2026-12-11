@@ -1,0 +1,20 @@
+[toolchain]
+anchor_version = "1.2.2"
+solana_version = "4.1.2"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+apexco_profit_guard = "Fg6PaFpoGXkYsidMpWxTWqkZQ5f8m2Z3u7b7wV4hQk9"
+
+[programs.devnet]
+apexco_profit_guard = "Fg6PaFpoGXkYsidMpWxTWqkZQ5f8m2Z3u7b7wV4hQk9"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test --workspace"

@@ -1,0 +1,27 @@
+[package]
+name = "apexco-profit-guard"
+version = "0.1.0"
+description = "Atomic post-swap token profit guard and Raydium CPMM CPI adapter for APEXCO"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "apexco_profit_guard"
+
+[features]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+cpi = ["no-entrypoint"]
+default = []
+devnet = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+
+[dependencies]
+anchor-lang = "=1.2.2"
+anchor-spl = { version = "=1.2.2", features = ["token"] }
+
+[dev-dependencies]
+solana-program-test = "=3.1.12"
+solana-sdk = "=3.0.0"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
