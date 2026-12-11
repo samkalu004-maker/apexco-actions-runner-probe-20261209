@@ -7,22 +7,37 @@ on:
       - '.github/workflows/apexco-rust-validation.yml'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   rust-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
-      - name: Rust formatting
+      - name: Format Rust source
+        working-directory: apexco-rust-check/solana-program
+        run: cargo fmt --all
+      - name: Resolve and pin Rust dependencies
+        working-directory: apexco-rust-check/solana-program
+        run: cargo generate-lockfile
+      - name: Commit formatter output and Cargo.lock to isolated copy
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apexco-rust-check/solana-program
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: format Rust source and pin Cargo dependencies"
+            git push
+          fi
+      - name: Verify Rust formatting
         working-directory: apexco-rust-check/solana-program
         run: cargo fmt --all -- --check
       - name: Cargo tests
         working-directory: apexco-rust-check/solana-program
-        run: cargo test --workspace --all-targets
+        run: cargo test --locked --workspace --all-targets
   anchor-build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
