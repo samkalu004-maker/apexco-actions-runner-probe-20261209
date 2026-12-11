@@ -479,12 +479,14 @@ fn validate_meteora_pool(
     input_mint: &Pubkey,
     output_mint: &Pubkey,
 ) -> Result<i32> {
+    msg!("meteora-check: pool owner");
     require_keys_eq!(
         *pool.owner,
         METEORA_DLMM_PROGRAM_ID,
         GuardError::InvalidMeteoraAccount
     );
     let data = pool.try_borrow_data()?;
+    msg!("meteora-check: pool header");
     require!(data.len() >= 904, GuardError::InvalidMeteoraAccount);
     require!(
         data.get(0..8) == Some(&METEORA_LB_PAIR_DISCRIMINATOR),
@@ -501,6 +503,7 @@ fn validate_meteora_pool(
         data[880] == 0 && data[881] == 0,
         GuardError::MeteoraToken2022Unsupported
     );
+    msg!("meteora-check: mint links");
     require_keys_eq!(
         read_pubkey(&data, 88)?,
         *token_x_mint,
@@ -511,6 +514,7 @@ fn validate_meteora_pool(
         *token_y_mint,
         GuardError::InvalidMeteoraAccount
     );
+    msg!("meteora-check: reserve links");
     require_keys_eq!(
         read_pubkey(&data, 152)?,
         reserve_x.key(),
@@ -521,6 +525,7 @@ fn validate_meteora_pool(
         reserve_y.key(),
         GuardError::InvalidMeteoraAccount
     );
+    msg!("meteora-check: reserve PDAs");
     let expected_reserve_x = Pubkey::find_program_address(
         &[pool.key().as_ref(), token_x_mint.as_ref()],
         &METEORA_DLMM_PROGRAM_ID,
@@ -541,25 +546,30 @@ fn validate_meteora_pool(
         expected_reserve_y,
         GuardError::InvalidMeteoraAccount
     );
+    msg!("meteora-check: oracle link");
     require_keys_eq!(
         read_pubkey(&data, 552)?,
         oracle.key(),
         GuardError::InvalidMeteoraAccount
     );
+    msg!("meteora-check: route mints");
     require!(
         (input_mint == token_x_mint && output_mint == token_y_mint)
             || (input_mint == token_y_mint && output_mint == token_x_mint),
         GuardError::InvalidMeteoraAccount
     );
+    msg!("meteora-check: oracle PDA");
     let expected =
         Pubkey::find_program_address(&[b"oracle", pool.key().as_ref()], &METEORA_DLMM_PROGRAM_ID).0;
     require_keys_eq!(oracle.key(), expected, GuardError::InvalidMeteoraAccount);
+    msg!("meteora-check: oracle owner");
     require_keys_eq!(
         *oracle.owner,
         METEORA_DLMM_PROGRAM_ID,
         GuardError::InvalidMeteoraAccount
     );
     let oracle_data = oracle.try_borrow_data()?;
+    msg!("meteora-check: oracle data");
     require!(
         oracle_data.len() >= 32 && oracle_data.get(0..8) == Some(&METEORA_ORACLE_DISCRIMINATOR),
         GuardError::InvalidMeteoraAccount
