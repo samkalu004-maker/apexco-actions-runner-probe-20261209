@@ -115,7 +115,7 @@ export function deriveRaydiumClmmAmmConfigAddress(index) {
   const indexBytes = Buffer.alloc(2);
   indexBytes.writeUInt16BE(index);
   const derived = findProgramAddress([Buffer.from('amm_config'), indexBytes], SOLANA_DEVNET_PROGRAMS.raydiumClmm.programId);
-  return { address: encodeBase58(derived.address), bump: derived.bump, index };
+  return { address: derived.address, bump: derived.bump, index };
 }
 
 export function decodeRaydiumClmmAmmConfig(owner, encodedData, address) {
