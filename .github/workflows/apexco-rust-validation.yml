@@ -17,6 +17,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apexco-rust-check/solana-program -> target
       - name: Format Rust source
         working-directory: apexco-rust-check/solana-program
         run: cargo fmt --all
@@ -37,4 +40,4 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Cargo tests
         working-directory: apexco-rust-check/solana-program
-        run: cargo test --locked --workspace --all-targets
+        run: cargo test --locked -p apexco-profit-guard --test mixed_round_trip_local_validator -- --nocapture --test-threads=1

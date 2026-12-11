@@ -170,7 +170,7 @@ fn mock_token_program(
         let source_data = accounts[0].try_borrow_data()?;
         Pubkey::new_from_array(source_data[32..64].try_into().unwrap())
     };
-    anchor_lang::solana_program::msg!(
+    eprintln!(
         "mock-token-transfer source={} destination={} stored_authority={} supplied_authority={} signer={}",
         accounts[0].key,
         accounts[1].key,
