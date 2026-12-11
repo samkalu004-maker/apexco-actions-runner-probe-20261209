@@ -5,7 +5,6 @@ use anchor_lang::{
     },
     InstructionData, ToAccountMetas,
 };
-use anchor_spl::token::spl_token;
 use solana_program_test::{processor, ProgramTest, ProgramTestContext};
 use solana_sdk::{
     account::Account as SolanaAccount,
@@ -364,7 +363,7 @@ fn round_trip_instruction(
         pool_b_base_vault: fixtures.pool_b_base_vault,
         pool_b_quote_vault: fixtures.pool_b_quote_vault,
     };
-    let data = apexco_profit_guard::instruction::GuardedPumpSwapRoundTrip {
+    let data = apexco_profit_guard::instruction::GuardedPumpswapRoundTrip {
         amount_in: 100,
         minimum_intermediate_out: 120,
         minimum_return: 110,

@@ -1,12 +1,11 @@
 use anchor_lang::{
     solana_program::{
-        account_info::AccountInfo, bpf_loader, entrypoint::ProgramResult,
+        account_info::AccountInfo, entrypoint::ProgramResult,
         program_error::ProgramError, program_option::COption, program_pack::Pack, pubkey::Pubkey,
         system_program,
     },
     InstructionData, ToAccountMetas,
 };
-use anchor_spl::token::spl_token;
 use solana_program_test::{processor, ProgramTest, ProgramTestContext};
 use solana_sdk::{account::Account as SolanaAccount, signature::Signer, transaction::Transaction};
 use std::sync::{
@@ -39,7 +38,7 @@ fn executable_account() -> SolanaAccount {
     SolanaAccount {
         lamports: 1,
         data: vec![],
-        owner: bpf_loader::ID,
+        owner: "BPFLoader2111111111111111111111111111111111".parse().unwrap(),
         executable: true,
         rent_epoch: 0,
     }

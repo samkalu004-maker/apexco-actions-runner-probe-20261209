@@ -25,3 +25,4 @@ anchor-spl = { version = "=1.2.2", features = ["token"] }
 solana-program-test = "=3.1.12"
 solana-sdk = "=3.0.0"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+spl-token = { version = "=9.0.0", features = ["no-entrypoint"] }
