@@ -1,0 +1,1 @@
+{"$message_type":"unused_extern","lint_level":"force-warn","unused_extern_names":["agave_feature_set","bincode","num_derive","num_traits","serde","solana_keypair","solana_sdk_ids","solana_signer","solana_transaction","thiserror"]}

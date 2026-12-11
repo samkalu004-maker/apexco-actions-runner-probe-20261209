@@ -1,0 +1,1 @@
+{"$message_type":"unused_extern","lint_level":"force-warn","unused_extern_names":["arrayref","bytemuck","num_derive","num_enum","num_traits","solana_program_entrypoint","thiserror"]}

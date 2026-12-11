@@ -1,0 +1,1 @@
+{"$message_type":"unused_extern","lint_level":"force-warn","unused_extern_names":["futures","indexmap","quinn","rayon","solana_account","solana_client_traits","solana_epoch_info","solana_instruction","solana_net_utils","solana_transaction_status_client_types","thiserror"]}

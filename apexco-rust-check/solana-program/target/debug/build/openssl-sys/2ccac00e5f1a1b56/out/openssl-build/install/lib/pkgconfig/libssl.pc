@@ -1,0 +1,12 @@
+# 
+prefix=/home/runner/work/apexco-actions-runner-probe-20261209/apexco-actions-runner-probe-20261209/apexco-rust-check/solana-program/target/debug/build/openssl-sys/2ccac00e5f1a1b56/out/openssl-build/install
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include 
+
+Name: OpenSSL-libssl
+Description: Secure Sockets Layer and cryptography libraries
+Version: 3.6.3
+Requires.private: libcrypto
+Libs: -L${libdir} -lssl
+Cflags: -I${includedir}
