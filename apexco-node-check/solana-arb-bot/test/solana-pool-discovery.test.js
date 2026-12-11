@@ -76,7 +76,6 @@ test('Devnet pool scan verifies token-vault owner, mint and nonzero reserves', a
   ]);
   const calls = [];
   let pumpSwapFilters = null;
-  const requestedAccountKeys = [];
   const fetchImpl = async (_url, options) => {
     const body = JSON.parse(options.body);
     calls.push(body.method);
@@ -711,6 +710,7 @@ test('Devnet scan fetches and validates the Raydium CLMM AmmConfig linked by Poo
     [key(2), tokenAccount(mintA, 5_000_000, poolAddress)],
     [key(4), tokenAccount(mintB, 7_000_000, poolAddress)],
   ]);
+  const requestedAccountKeys = [];
   const fetchImpl = async (_url, options) => {
     const body = JSON.parse(options.body);
     if (body.method === 'getGenesisHash') {
