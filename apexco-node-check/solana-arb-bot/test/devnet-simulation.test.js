@@ -143,7 +143,7 @@ const args = (fetchImpl, overrides = {}) => {
     { programId: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', accounts: [WSOL_ATA], dataBase64: Buffer.from([17]).toString('base64') },
     { programId: GUARD, accounts: [WALLET, WSOL_ATA, TOKEN_ATA, 'wsol-mint', MINT, 'token-program', 'system-program', 'global', 'volume', 'fee', 'buyback', 'event', PUMP, POOL_A, 'vault-a', 'quote-a', POOL_B, 'vault-b', 'quote-b'].map(keyFor), dataBase64: (() => { const data = Buffer.alloc(64); createHash('sha256').update('global:guarded_pumpswap_round_trip').digest().subarray(0, 8).copy(data, 0); data.writeBigUInt64LE(100n, 8); data.writeBigUInt64LE(80n, 16); data.writeBigUInt64LE(100n, 24); data.writeBigUInt64LE(100n, 32); return data.toString('base64'); })() },
   ];
-  const wire = compileUnsigned(topLevelInstructions);
+  const wire = compileUnsigned(overrides.topLevelInstructions || topLevelInstructions);
   return {
     fetchImpl, ...wire, signed: false, submitted: false, guardProgramId: GUARD,
     pumpSwapProgramId: PUMP, poolA: POOL_A, poolB: POOL_B, route, ...overrides,
@@ -298,8 +298,22 @@ test('rejects signed or already-submitted transaction metadata', async () => {
 
 test('rejects unexpected top-level programs and duplicate guard instructions', async () => {
   const mock = fetchMock();
-  await assert.rejects(simulateDevnetAtomicRoute(args(mock.fetchImpl, { topLevelProgramIds: [GUARD, '11111111111111111111111111111111'] })), /top_level/);
-  await assert.rejects(simulateDevnetAtomicRoute(args(mock.fetchImpl, { topLevelProgramIds: [GUARD, GUARD] })), /top_level/);
+  const valid = args(mock.fetchImpl);
+  const unexpected = valid.topLevelInstructions.map((instruction) => ({
+    ...instruction, accounts: [...instruction.accounts],
+  }));
+  unexpected[0].programId = '11111111111111111111111111111111';
+  await assert.rejects(
+    simulateDevnetAtomicRoute({ ...valid, ...compileUnsigned(unexpected) }),
+    /top_level/,
+  );
+  const duplicateGuard = [...valid.topLevelInstructions, {
+    ...valid.topLevelInstructions[3], accounts: [...valid.topLevelInstructions[3].accounts],
+  }];
+  await assert.rejects(
+    simulateDevnetAtomicRoute({ ...valid, ...compileUnsigned(duplicateGuard) }),
+    /top_level/,
+  );
 });
 
 test('rejects same-pool, incomplete route and non-HTTPS RPC configuration', async () => {

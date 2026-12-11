@@ -732,7 +732,7 @@ test('Devnet scan fetches and validates the Raydium CLMM AmmConfig linked by Poo
   };
   const result = await scanDevnetPools({ fetchImpl, rpcUrl: 'https://devnet.example.invalid' });
   assert.equal(result.pools.length, 1);
-  assert.equal(result.pools[0].raydiumClmmConfigValidated, true);
+  assert.equal(result.pools[0].raydiumClmmConfigValidated, true, JSON.stringify({ configError: result.pools[0].raydiumClmmConfigError, errors: result.errors }));
   assert.equal(result.accountDataSnapshotConsistent, true);
   assert.equal(result.accountDataSlot, 990);
   assert.equal(result.pools[0].raydiumClmmConfig.tradeFeeRate, 2500);

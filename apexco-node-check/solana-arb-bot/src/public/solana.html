@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090e18">
+<title>APEXCO · Solana DEX</title>
+<style>
+:root{color-scheme:dark;--bg:#090e18;--panel:#111a29;--line:#25344a;--muted:#8ea0b8;--text:#e8eef8;--green:#42d6a4;--amber:#f2bd62;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,sans-serif}header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#090e18ed;backdrop-filter:blur(12px);z-index:2}.brand{font-weight:900;letter-spacing:.16em}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:.12em}.pill{border:1px solid #28634f;color:var(--green);border-radius:99px;padding:5px 10px;font-size:11px;font-weight:800;letter-spacing:.08em}.wrap{max-width:1440px;margin:auto;padding:22px}.notice{border:1px solid #705a31;background:#241d11;color:#f6d99f;padding:12px 14px;border-radius:10px;margin-bottom:18px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}.k{font-size:10px;color:var(--muted);letter-spacing:.13em;font-weight:800}.v{font-size:24px;font-weight:800;margin-top:6px;overflow-wrap:anywhere}.sub{color:var(--muted);font-size:12px;margin-top:4px}.layout{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;margin-top:12px}.section-title{font-size:12px;letter-spacing:.12em;color:#b9c8dc;font-weight:800;margin:0 0 12px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab{border:1px solid var(--line);background:#101827;color:#c9d6e8;border-radius:8px;padding:8px 12px}.tab[aria-selected=true]{border-color:#3b8b72;color:var(--green);background:#10241f}.view{display:none}.view.active{display:block}.list{display:grid;gap:8px}.item{padding:11px;border:1px solid var(--line);border-radius:9px;display:flex;justify-content:space-between;gap:12px;align-items:center}.muted{color:var(--muted)}.status{font-size:11px;color:var(--amber);font-weight:800}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:600px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:12px}th{color:var(--muted);font-size:10px;letter-spacing:.1em}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0a111d;border:1px solid var(--line);padding:12px;border-radius:8px;max-height:340px;overflow:auto;font-size:11px}.foot{color:var(--muted);font-size:11px;margin-top:18px}.pipeline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.stage{border:1px solid var(--line);background:#0d1522;border-radius:9px;padding:12px;min-width:0}.stage span{display:block;color:var(--muted);font-size:10px;letter-spacing:.1em;font-weight:800}.stage strong{display:block;margin:6px 0;color:var(--amber);font-size:12px}.stage small{display:block;color:var(--muted);font-size:11px}.stage.good strong{color:var(--green)}.stage.locked strong{color:var(--red)}button{cursor:pointer}@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}.pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:14px}header{padding:12px 14px}}@media(max-width:480px){.grid{grid-template-columns:1fr 1fr}.pipeline{grid-template-columns:1fr 1fr}.v{font-size:19px}}
+</style>
+</head>
+<body>
+<header><div class="brand">APEXCO<small>SOLANA DEX ARBITRAGE</small></div><div style="display:flex;align-items:center;gap:10px"><span class="pill">DEVNET · PAPER SIMULATION ONLY</span><span id="connection" class="status">CONNECTING</span></div></header>
+<main class="wrap">
+<div class="notice"><strong>MAINNET SIGNING LOCKED · DEVNET PAPER ENGINE NOT READY.</strong> The unsigned PumpSwap transaction builder and RPC evidence verifier are connected to the worker behind an explicit opt-in flag. The APEXCO program still needs a real Devnet deployment, initialized Devnet accounts and a successful live PumpSwap CPI simulation. No simulated trade is counted until both legs, balance deltas and net-SOL profit are verified. This dashboard is read-only; no transaction can be submitted from this interface.</div>
+<div class="grid">
+ <article class="panel"><div class="k">WORKER STATUS</div><div class="v" id="worker">—</div><div class="sub" id="heartbeat">Heartbeat unavailable</div></article>
+ <article class="panel"><div class="k">PAPER LEDGER STARTING BALANCE</div><div class="v" id="balance">—</div><div class="sub">Synthetic starting ledger · not wallet funds or realized trading results</div></article>
+ <article class="panel"><div class="k">SIMULATED DEVNET P/L</div><div class="v" id="pnl">—</div><div class="sub">Unavailable until the opt-in simulator is configured and a deployed Devnet guard program passes simulation</div></article>
+ <article class="panel"><div class="k">PAPER TIER</div><div class="v" id="tier">Tier 1 · $20</div><div class="sub" id="tier-rule">Initial $20 cap · progression paused until verified Devnet simulations exist</div></article>
+</div>
+<nav class="tabs" aria-label="Dashboard sections">
+<button class="tab" aria-selected="true" data-view="overview">Overview</button><button class="tab" aria-selected="false" data-view="scanner">DEX Scanner</button><button class="tab" aria-selected="false" data-view="history">Simulation History</button><button class="tab" aria-selected="false" data-view="markets">Markets</button><button class="tab" aria-selected="false" data-view="safety">Wallet & Safety</button>
+</nav>
+<section class="view active" id="overview">
+<div class="layout">
+ <article class="panel"><h2 class="section-title">SOLANA EXECUTION SCOPE</h2><div class="list">
+ <div class="item"><span>Network</span><strong>Solana Devnet</strong></div><div class="item"><span>Trade model</span><strong>SOL → SPL token → SOL · one transaction</strong></div><div class="item"><span>Execution mode</span><strong style="color:var(--red)">Blocked · pipeline pending</strong></div><div class="item"><span>Profit guard</span><strong>Required on-chain before Mainnet</strong></div></div></article>
+ <article class="panel"><h2 class="section-title">LIVE DATA STATUS</h2><div id="data-status" class="muted">Waiting for a read-only worker snapshot…</div><div class="sub" id="last-scan">Last scan: unavailable</div><div class="sub" id="error"></div></article>
+</div>
+<article class="panel" style="margin-top:12px"><h2 class="section-title">RELEASE PIPELINE · CURRENT GATES</h2>
+<div class="pipeline">
+<div class="stage good"><span>01 · POOL IDENTITY</span><strong>DISCOVERY ACTIVE</strong><small id="pipeline-pools">Validated pool identities and SOL round-trip candidates are read-only.</small></div>
+<div class="stage"><span>02 · PROTOCOL QUOTES</span><strong>PUMPSWAP PARTIAL · INPUT REQUIRED</strong><small id="pipeline-quotes">Fee-aware PumpSwap quotes are available when a lamport input is configured; other DEX quotes and USD ladder conversion remain pending.</small></div>
+<div class="stage locked"><span>03 · ATOMIC ROUND TRIP</span><strong>PUMPSWAP BUILDER IMPLEMENTED · LIVE CPI PENDING</strong><small>Unsigned route builder and account checks are in source; deployed-program compatibility is unproven.</small></div>
+<div class="stage locked"><span>04 · DEVNET SIMULATION</span><strong>OPT-IN WORKER PIPELINE CONNECTED · DEPLOYMENT PENDING</strong><small>Unsigned SOL wrapping, PumpSwap CPI construction and RPC evidence checks are wired behind an explicit environment flag. Live-program simulation is still pending.</small></div>
+<div class="stage locked"><span>05 · PAPER LEDGER</span><strong>BLOCKED</strong><small>Only reconciled simulation evidence can create records or advance $20 / $50 / $100 tiers.</small></div>
+<div class="stage locked"><span>06 · PHANTOM MAINNET</span><strong>LOCKED</strong><small>Wallet connection and per-transaction approval are not enabled.</small></div>
+</div></article>
+</section>
+<section class="view" id="scanner"><article class="panel"><h2 class="section-title">POOL-IDENTIFIED ROUTES</h2><p class="muted">Only routes with exact mint addresses, pool addresses, protocol program IDs, fresh amount-specific quotes and full cost accounting qualify. No quote-only spread is shown as executable.</p><div class="table-wrap"><table><thead><tr><th>ROUTE</th><th>LEG A POOL</th><th>LEG B POOL</th><th>SIZE / RESERVE EVIDENCE</th><th>NET SOL RESULT</th><th>STATUS</th></tr></thead><tbody id="routes"><tr><td colspan="6" class="muted">No verified route snapshot available.</td></tr></tbody></table></div></article></section>
+<section class="view" id="history"><article class="panel"><h2 class="section-title">DEVNET SIMULATION STATUS</h2><div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><div class="k">RECORDED TRADES</div><div class="v" id="trades">—</div></div><div><div class="k">RECORDED SKIPS</div><div class="v" id="skips">—</div></div><div><div class="k">LIVE ORDERS SENT</div><div class="v">0</div></div></div><pre id="history-json">No verified Devnet simulation records. The opt-in unsigned simulator requires a deployed APEXCO Devnet program and configured public wallet.</pre></article></section>
+<section class="view" id="markets"><article class="panel"><h2 class="section-title">SOLANA PROTOCOL INTEGRATIONS</h2><div class="list">
+<div class="item"><span>PumpSwap AMM</span><span class="status">ATOMIC CPI ADAPTER · VALIDATION PENDING</span></div><div class="item"><span>Pump.fun bonding curve</span><span class="status">NOT VERIFIED · TOKEN-2022 / PDA</span></div><div class="item"><span>Orca Whirlpool</span><span class="status">POOL IDENTITY DISCOVERY</span></div><div class="item"><span>Meteora DLMM</span><span class="status">POOL IDENTITY DISCOVERY</span></div><div class="item"><span>Raydium CLMM</span><span class="status">POOL IDENTITY DISCOVERY</span></div><div class="item"><span>Raydium CPMM / Meteora DAMM</span><span class="status">DECODER REQUIRED</span></div><div class="item"><span>FOMO</span><span class="status">CANDIDATE · PROGRAM ID / IDL REQUIRED</span></div><div class="item"><span>GMGN</span><span class="status">DISCOVERY / ANALYTICS ONLY</span></div><div class="item"><span>Montera</span><span class="status">CANDIDATE · PROGRAM ID / IDL REQUIRED</span></div></div><p class="foot">Integration labels are not claims of working execution. A protocol is enabled only after its deployed program, ABI, account layouts and Devnet simulation are verified.</p></article></section>
+<section class="view" id="safety"><div class="layout"><article class="panel"><h2 class="section-title">PHANTOM WALLET</h2><div class="k">PUBLIC ADDRESS</div><div id="phantom" class="v" style="font-size:15px">Not configured · watch-only</div><p class="sub">A public address identifies the wallet; it cannot sign. Mainnet signing, when separately approved, must use Phantom's browser connection and explicit approval for every transaction. APEXCO never stores a seed phrase or private key.</p><div class="item"><span>Phantom connection</span><strong style="color:var(--red)">NOT CONNECTED</strong></div><div class="item"><span>Mainnet approval flow</span><strong style="color:var(--red)">DISABLED</strong></div></article><article class="panel"><h2 class="section-title">LOCKS</h2><div class="list"><div class="item"><span>Wallet signing</span><strong style="color:var(--red)">DISABLED</strong></div><div class="item"><span>Mainnet execution</span><strong style="color:var(--red)">LOCKED</strong></div><div class="item"><span>Transfers / withdrawals</span><strong style="color:var(--red)">DISABLED</strong></div><div class="item"><span>Automatic trading</span><strong style="color:var(--red)">DISABLED</strong></div></div></article></div></section>
+<p class="foot">Refreshes read-only status data every 15 seconds. Routes are SOL → SPL → SOL only. This interface does not expose trade, signing, transfer, or mode-switch actions.</p>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+document.querySelectorAll('.tab').forEach((button) => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach((item) => item.setAttribute('aria-selected', String(item === button)));
+    document.querySelectorAll('.view').forEach((view) => view.classList.toggle('active', view.id === button.dataset.view));
+  });
+});
+const fmt = (value, prefix = '') => {
+  const number = Number(value);
+  return value !== null && value !== undefined && Number.isFinite(number)
+    ? prefix + number.toLocaleString(undefined, { maximumFractionDigits: 4 })
+    : '—';
+};
+function first(object, paths) {
+  for (const path of paths) {
+    let value = object;
+    for (const key of path.split('.')) value = value?.[key];
+    if (value !== undefined && value !== null) return value;
+  }
+  return null;
+}
+function render(data) {
+  const worker = data.worker || {};
+  const paper = data.paperTrading || {};
+  const discovery = data.solanaPoolDiscovery || {};
+  const tier = paper.paperTier || {};
+  $('worker').textContent = String(worker.status || 'unknown').toUpperCase();
+  $('heartbeat').textContent = worker.lastHeartbeatAt
+    ? 'Heartbeat ' + new Date(worker.lastHeartbeatAt).toLocaleString()
+    : 'Heartbeat unavailable';
+  $('balance').textContent = fmt(paper.balanceUsd, '$');
+  $('pnl').textContent = fmt(paper.realizedPnlUsd, '$');
+  const tierUsd = Number(tier.currentNotionalUsd) || 20;
+  const tierNumber = ({ 20: 1, 50: 2, 100: 3 })[tierUsd] || 1;
+  $('tier').textContent = 'Tier ' + tierNumber + ' · $' + tierUsd;
+  $('tier-rule').textContent = paper.enabled === false
+    ? 'Progression paused · Devnet paper engine is blocked'
+    : (Number(tier.consecutiveSuccessfulAtTier) || 0) + ' / ' + (Number(tier.requiredForNextTier) || 0) + ' qualifying simulations toward next tier';
+  $('trades').textContent = fmt(paper.tradesRecorded || 0);
+  $('skips').textContent = fmt(paper.skipsRecorded || 0);
+  const atomicSimulation = data.atomicSimulation || {};
+  $('history-json').textContent = JSON.stringify({
+    enabled: atomicSimulation.enabled === true,
+    workerConnected: atomicSimulation.workerConnected === true,
+    lastResult: atomicSimulation.lastResult || { status: 'not_run', reason: 'Enable the opt-in Devnet simulation and provide the required deployment/account configuration.' },
+    paperLedgerRecorded: atomicSimulation.lastResult?.paperLedgerRecorded === true,
+    signed: false,
+    submitted: false,
+  }, null, 2);
+  $('last-scan').textContent = 'Last Devnet pool discovery: ' + (discovery.discoveredAt || 'pending');
+  const poolCount = Number(discovery.poolCount ?? discovery.pools?.length ?? 0);
+  const errorCount = Number(discovery.errorCount ?? discovery.errors?.length ?? 0);
+  const candidateCount = Number(discovery.candidateRouteCount ?? discovery.routeCandidates?.length ?? 0);
+  const pumpQuoteStatus = discovery.pumpSwapQuoteStatus || {};
+  const pumpQuoteCount = Number(pumpQuoteStatus.quoteCount ?? discovery.pumpSwapQuotes?.length ?? 0);
+  $('pipeline-quotes').textContent = 'GlobalConfig: ' + (pumpQuoteStatus.globalConfigAvailable ? 'loaded' : 'missing') + ' · Pump Fees: ' + (pumpQuoteStatus.feeConfigAvailable ? 'loaded' : 'missing') + ' · amount-specific quotes: ' + pumpQuoteCount + ' · common RPC snapshot: ' + (pumpQuoteStatus.snapshotConsistent ? 'yes' : 'no') + ' · slot: ' + (pumpQuoteStatus.accountDataSlot ?? '—') + '. USD size ladder conversion is not connected.';
+  $('pipeline-pools').textContent = poolCount + ' validated pool identities · ' + candidateCount + ' directional SOL round-trip candidates (discovery only).';
+  $('data-status').textContent = worker.heartbeatFresh === true
+    ? 'Monitor heartbeat fresh. Validated pool identities: ' + poolCount + '. SOL round-trip candidates: ' + candidateCount + ' (discovery only). PumpSwap amount quotes: ' + pumpQuoteCount + ' (quote only). Discovery errors: ' + errorCount + '. Atomic simulation: ' + (atomicSimulation.lastResult?.status || 'not_run') + '. Executable routes: 0. Paper execution: blocked.'
+    : 'Worker heartbeat not confirmed fresh. Last reported pool identities: ' + poolCount + '. Candidate routes: ' + candidateCount + '. Executable routes remain disabled.';
+  $('error').textContent = worker.lastError || '';
+  const routes = Array.isArray(data.opportunities) ? data.opportunities : [];
+  const verified = routes.filter((route) =>
+    route?.chain === 'solana' && route?.network === 'devnet' && route?.atomicRoute === true
+    && route?.legA?.poolAddress && route?.legB?.poolAddress
+    && route?.legA?.programId && route?.legB?.programId
+    && route?.devnetSimulation?.success === true && route?.devnetSimulation?.atomic === true);
+  const body = $('routes');
+  body.replaceChildren();
+  const candidates = Array.isArray(discovery.routeCandidates) ? discovery.routeCandidates : [];
+  if (!verified.length && !candidates.length) {
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 6;
+    cell.className = 'muted';
+    cell.textContent = 'No SOL round-trip pool pair found. Executable routes remain disabled.';
+    row.append(cell);
+    body.append(row);
+  } else if (!verified.length) {
+    candidates.slice(0, 30).forEach((route) => {
+      const row = document.createElement('tr');
+      const values = [
+        route.pair || (route.mintIn + ' → ' + route.mintIntermediate),
+        route.legA.poolAddress, route.legB.poolAddress,
+        'A in ' + (route.legA.effectiveReserveInRaw || route.legA.reserveInRaw || '—') + ' · B out ' + (route.legB.effectiveReserveOutRaw || route.legB.reserveOutRaw || '—') + ' raw units',
+        '—', 'CANDIDATE · QUOTE ADAPTER REQUIRED',
+      ];
+      values.forEach((value) => {
+        const cell = document.createElement('td');
+        cell.textContent = String(value ?? '—');
+        row.append(cell);
+      });
+      body.append(row);
+    });
+  } else {
+    verified.slice(0, 30).forEach((route) => {
+      const row = document.createElement('tr');
+      const values = [
+        route.pair || (route.mintIn + ' → ' + route.mintIntermediate),
+        route.legA.poolAddress, route.legB.poolAddress,
+        route.sizeUsd ?? '—',
+        (route.devnetSimulation.netProfitLamports ?? '—') + ' lamports',
+        'ATOMIC DEVNET SIMULATED',
+      ];
+      values.forEach((value) => {
+        const cell = document.createElement('td');
+        cell.textContent = String(value ?? '—');
+        row.append(cell);
+      });
+      body.append(row);
+    });
+  }
+  const pumpQuotes = Array.isArray(discovery.pumpSwapQuotes) ? discovery.pumpSwapQuotes : [];
+  pumpQuotes.slice(0, 30).forEach((item) => {
+    const row = document.createElement('tr');
+    const quote = item.quote || {};
+    const values = [
+      'PumpSwap SOL round trip',
+      item.buyPool || '—',
+      item.sellPool || '—',
+      (quote.amountInLamports || '—') + ' input lamports',
+      (quote.netProfitLamports || '—') + ' lamports',
+      'QUOTE ONLY · NOT EXECUTABLE',
+    ];
+    values.forEach((value) => {
+      const cell = document.createElement('td');
+      cell.textContent = String(value ?? '—');
+      row.append(cell);
+    });
+    body.append(row);
+  });
+  $('history-json').textContent = JSON.stringify(Array.isArray(paper.recentTrades) ? paper.recentTrades : [], null, 2);
+  $('connection').textContent = 'CONNECTED';
+  $('connection').style.color = 'var(--green)';
+}
+async function refresh() {
+  try {
+    const response = await fetch('/api/state', { cache: 'no-store', credentials: 'same-origin' });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+    render(data);
+  } catch (error) {
+    $('connection').textContent = 'DATA UNAVAILABLE';
+    $('connection').style.color = 'var(--amber)';
+    $('data-status').textContent = 'Read-only worker snapshot unavailable.';
+    $('error').textContent = String(error?.message || error);
+  }
+}
+refresh();
+setInterval(refresh, 15000);
+</script>
+</body></html>
