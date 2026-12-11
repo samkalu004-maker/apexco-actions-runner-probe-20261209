@@ -1,0 +1,41 @@
+{
+  "name": "solana-arb-bot",
+  "version": "1.0.0",
+  "description": "Solana-only Devnet paper arbitrage monitor. Legacy multi-venue components are retained but excluded from the active release checks.",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js dashboard --autostart",
+    "dev": "infisical run --env=dev -- node src/index.js dashboard --autostart",
+    "start:infisical": "infisical run --env=dev -- node src/index.js dashboard --autostart",
+    "scan": "infisical run --env=dev -- node src/index.js scan",
+    "replay": "node scripts/replay-gate.mjs",
+    "deploy": "node scripts/deploy.mjs",
+    "dashboard": "infisical run --env=dev -- node src/index.js dashboard",
+    "check": "node --check src/constant-product-quote.js && node --check src/solana-only-mode.js && node --check src/solana-pool-discovery.js && node --check src/pump-swap-quote.js && node --check src/devnet-simulation.js && node --check src/solana-transaction-builder.js && node --check src/raydium-clmm-transaction-builder.js && node --check src/raydium-clmm-quote.js && node --check src/solana-pda.js && node --check src/paper-trader.js && node --check src/worker-control.js && node --check src/production-supervisor.js && node --check src/index.js && node --check src/server.js && node --test test/constant-product-quote.test.js test/solana-only-mode.test.js test/solana-pool-discovery.test.js test/pump-swap-quote.test.js test/devnet-simulation.test.js test/raydium-clmm-devnet-simulation.test.js test/solana-transaction-builder.test.js test/raydium-clmm-transaction-builder.test.js test/raydium-clmm-quote.test.js test/solana-pda.test.js test/paper-trader.test.js test/solana-dashboard.test.js",
+    "check:member": "node scripts/check-member-ui.mjs",
+    "test:scanner": "node --test test/scanner-no-route.test.js",
+    "test:executor": "node --test test/executor-expiry.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "exa-js": "2.28.0",
+    "express": "^5.3.0",
+    "ioredis": "^5.11.1",
+    "pm2": "^7.1.2",
+    "pm2-windows-service": "^0.2.1",
+    "ws": "^8.14.0",
+    "@solana/web3.js": "^1.98.4",
+    "@solana/spl-token": "^0.4.14"
+  },
+  "keywords": [
+    "solana",
+    "arbitrage",
+    "jupiter",
+    "mainnet",
+    "trading-bot"
+  ],
+  "license": "MIT"
+}
