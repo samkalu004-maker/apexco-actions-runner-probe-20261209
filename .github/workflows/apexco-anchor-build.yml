@@ -1,0 +1,28 @@
+name: APEXCO isolated Anchor build
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apexco-rust-check/solana-program/Anchor.toml'
+      - 'apexco-rust-check/solana-program/Cargo.toml'
+      - 'apexco-rust-check/solana-program/programs/apexco-profit-guard/Cargo.toml'
+      - 'apexco-rust-check/solana-program/programs/apexco-profit-guard/src/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  anchor-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Solana CLI
+        run: sh -c "$(curl -sSfL https://release.anza.xyz/v4.1.2/install)"
+      - name: Add Solana to PATH
+        run: echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Install Anchor CLI
+        run: cargo install anchor-cli --version 1.2.2 --locked
+      - name: Anchor build
+        working-directory: apexco-rust-check/solana-program
+        run: anchor build
