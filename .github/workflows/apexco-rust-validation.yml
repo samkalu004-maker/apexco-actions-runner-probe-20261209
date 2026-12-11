@@ -38,6 +38,9 @@ jobs:
       - name: Verify Rust formatting
         working-directory: apexco-rust-check/solana-program
         run: cargo fmt --all -- --check
-      - name: Cargo tests
+      - name: Cargo tests (default features)
         working-directory: apexco-rust-check/solana-program
-        run: cargo test --locked -p apexco-profit-guard --test mixed_round_trip_local_validator -- --nocapture --test-threads=1
+        run: cargo test --locked --workspace --all-targets -- --nocapture --test-threads=1
+      - name: Cargo tests (Devnet feature)
+        working-directory: apexco-rust-check/solana-program
+        run: cargo test --locked --workspace --all-targets --features devnet -- --nocapture --test-threads=1
