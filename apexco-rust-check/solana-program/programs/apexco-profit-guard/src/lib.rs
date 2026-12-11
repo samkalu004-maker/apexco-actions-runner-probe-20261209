@@ -164,6 +164,10 @@ fn validate_cpmm_pool<'info>(
 pub const ORCA_WHIRLPOOL_PROGRAM_ID: Pubkey =
     pubkey!("whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc");
 pub const ORCA_WHIRLPOOL_DISCRIMINATOR: [u8; 8] = [63, 149, 209, 12, 225, 128, 99, 9];
+// Orca Oracle layout verified against orca-so/whirlpools state/oracle.rs.
+// 8-byte discriminator + Whirlpool pubkey + timestamp + adaptive constants/variables + reserved.
+pub const ORCA_ORACLE_DISCRIMINATOR: [u8; 8] = [0x8b, 0xc2, 0x83, 0xb3, 0x8c, 0xb3, 0xe5, 0xf4];
+pub const ORCA_ORACLE_LEN: usize = 8 + 32 + 8 + 34 + 44 + 128;
 pub const ORCA_TICK_ARRAY_DISCRIMINATOR: [u8; 8] = [69, 97, 189, 190, 110, 7, 66, 187];
 // Legacy fixed TickArray: discriminator + start index + 88 * 113-byte ticks + Whirlpool pubkey.
 // DynamicTickArray uses a different discriminator and is intentionally unsupported here.
