@@ -353,10 +353,10 @@ async fn setup(fault: FixtureFault) -> (ProgramTestContext, Fixtures) {
         intermediate_token,
         token_account(intermediate_mint, payer, 0),
     );
-    test.add_account(meteora_reserve_x, token_account(base_mint, payer, 10_000));
+    test.add_account(meteora_reserve_x, token_account(base_mint, lb_pair, 10_000));
     test.add_account(
         meteora_reserve_y,
-        token_account(intermediate_mint, payer, 10_000),
+        token_account(intermediate_mint, lb_pair, 10_000),
     );
     test.add_account(
         orca_vault_a,
@@ -615,7 +615,7 @@ async fn send_round_trip(
 
 #[tokio::test]
 async fn local_validator_executes_meteora_orca_round_trip_and_checks_net_profit() {
-    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap();
+    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let (mut context, fixtures) = setup(FixtureFault::None).await;
     send_round_trip(
         &mut context,
@@ -634,7 +634,7 @@ async fn local_validator_executes_meteora_orca_round_trip_and_checks_net_profit(
 
 #[tokio::test]
 async fn local_validator_executes_reverse_orca_meteora_order() {
-    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap();
+    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let (mut context, fixtures) = setup(FixtureFault::None).await;
     send_round_trip(
         &mut context,
@@ -652,7 +652,7 @@ async fn local_validator_executes_reverse_orca_meteora_order() {
 }
 #[tokio::test]
 async fn local_validator_rolls_back_first_leg_when_second_meteora_cpi_fails() {
-    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap();
+    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let (mut context, fixtures) = setup(FixtureFault::None).await;
     assert!(send_round_trip(
         &mut context,
@@ -671,7 +671,7 @@ async fn local_validator_rolls_back_first_leg_when_second_meteora_cpi_fails() {
 
 #[tokio::test]
 async fn local_validator_rejects_noncanonical_meteora_reserve_pda() {
-    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap();
+    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let (mut context, fixtures) = setup(FixtureFault::BadMeteoraReservePda).await;
     assert!(send_round_trip(
         &mut context,
@@ -686,7 +686,7 @@ async fn local_validator_rejects_noncanonical_meteora_reserve_pda() {
 
 #[tokio::test]
 async fn local_validator_rejects_noncanonical_orca_whirlpool_pda() {
-    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap();
+    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let (mut context, fixtures) = setup(FixtureFault::BadOrcaWhirlpoolPda).await;
     assert!(send_round_trip(
         &mut context,
@@ -701,7 +701,7 @@ async fn local_validator_rejects_noncanonical_orca_whirlpool_pda() {
 
 #[tokio::test]
 async fn local_validator_rejects_wrong_orca_tick_array_pda() {
-    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap();
+    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let (mut context, fixtures) = setup(FixtureFault::BadOrcaTickArrayAddress).await;
     assert!(send_round_trip(
         &mut context,
@@ -715,7 +715,7 @@ async fn local_validator_rejects_wrong_orca_tick_array_pda() {
 }
 #[tokio::test]
 async fn local_validator_rolls_back_first_leg_when_second_dex_cpi_fails() {
-    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap();
+    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let (mut context, fixtures) = setup(FixtureFault::None).await;
     assert!(send_round_trip(
         &mut context,
@@ -734,7 +734,7 @@ async fn local_validator_rolls_back_first_leg_when_second_dex_cpi_fails() {
 
 #[tokio::test]
 async fn local_validator_rejects_invalid_meteora_pool_and_bin_array_accounts() {
-    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap();
+    let _guard = LOCAL_VALIDATOR_TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let (mut bad_pool_context, bad_pool) = setup(FixtureFault::BadPoolDiscriminator).await;
     assert!(send_round_trip(
         &mut bad_pool_context,
