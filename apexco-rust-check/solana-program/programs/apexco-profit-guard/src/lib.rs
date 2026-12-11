@@ -569,7 +569,7 @@ fn validate_meteora_pool(
         GuardError::InvalidMeteoraAccount
     );
     let oracle_data = oracle.try_borrow_data()?;
-    msg!("meteora-check: oracle data");
+    msg!("meteora-check: oracle data len={} discriminator={:?} expected={:?}", oracle_data.len(), oracle_data.get(0..8), METEORA_ORACLE_DISCRIMINATOR);
     require!(
         oracle_data.len() >= 32 && oracle_data.get(0..8) == Some(&METEORA_ORACLE_DISCRIMINATOR),
         GuardError::InvalidMeteoraAccount
