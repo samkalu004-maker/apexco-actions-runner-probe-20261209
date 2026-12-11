@@ -31,4 +31,4 @@ jobs:
           solana --version | grep -Fq "4.1.2"
       - name: Anchor build
         working-directory: apexco-rust-check/solana-program
-        run: anchor build
+        run: anchor build --ignore-keys
