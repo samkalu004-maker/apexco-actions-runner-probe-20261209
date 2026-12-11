@@ -479,14 +479,12 @@ fn validate_meteora_pool(
     input_mint: &Pubkey,
     output_mint: &Pubkey,
 ) -> Result<i32> {
-    msg!("meteora-check: pool owner");
     require_keys_eq!(
         *pool.owner,
         METEORA_DLMM_PROGRAM_ID,
         GuardError::InvalidMeteoraAccount
     );
     let data = pool.try_borrow_data()?;
-    msg!("meteora-check: pool header");
     require!(data.len() >= 904, GuardError::InvalidMeteoraAccount);
     require!(
         data.get(0..8) == Some(&METEORA_LB_PAIR_DISCRIMINATOR),
@@ -503,7 +501,6 @@ fn validate_meteora_pool(
         data[880] == 0 && data[881] == 0,
         GuardError::MeteoraToken2022Unsupported
     );
-    msg!("meteora-check: mint links");
     require_keys_eq!(
         read_pubkey(&data, 88)?,
         *token_x_mint,
@@ -514,7 +511,6 @@ fn validate_meteora_pool(
         *token_y_mint,
         GuardError::InvalidMeteoraAccount
     );
-    msg!("meteora-check: reserve links");
     require_keys_eq!(
         read_pubkey(&data, 152)?,
         reserve_x.key(),
@@ -525,7 +521,6 @@ fn validate_meteora_pool(
         reserve_y.key(),
         GuardError::InvalidMeteoraAccount
     );
-    msg!("meteora-check: reserve PDAs");
     let expected_reserve_x = Pubkey::find_program_address(
         &[pool.key().as_ref(), token_x_mint.as_ref()],
         &METEORA_DLMM_PROGRAM_ID,
@@ -546,35 +541,25 @@ fn validate_meteora_pool(
         expected_reserve_y,
         GuardError::InvalidMeteoraAccount
     );
-    msg!("meteora-check: oracle link");
     require_keys_eq!(
         read_pubkey(&data, 552)?,
         oracle.key(),
         GuardError::InvalidMeteoraAccount
     );
-    msg!("meteora-check: route mints");
     require!(
         (input_mint == token_x_mint && output_mint == token_y_mint)
             || (input_mint == token_y_mint && output_mint == token_x_mint),
         GuardError::InvalidMeteoraAccount
     );
-    msg!("meteora-check: oracle PDA");
     let expected =
         Pubkey::find_program_address(&[b"oracle", pool.key().as_ref()], &METEORA_DLMM_PROGRAM_ID).0;
     require_keys_eq!(oracle.key(), expected, GuardError::InvalidMeteoraAccount);
-    msg!("meteora-check: oracle owner");
     require_keys_eq!(
         *oracle.owner,
         METEORA_DLMM_PROGRAM_ID,
         GuardError::InvalidMeteoraAccount
     );
     let oracle_data = oracle.try_borrow_data()?;
-    msg!(
-        "meteora-check: oracle data len={} discriminator={:?} expected={:?}",
-        oracle_data.len(),
-        oracle_data.get(0..8),
-        METEORA_ORACLE_DISCRIMINATOR
-    );
     require!(
         oracle_data.len() >= 32 && oracle_data.get(0..8) == Some(&METEORA_ORACLE_DISCRIMINATOR),
         GuardError::InvalidMeteoraAccount
@@ -2948,11 +2933,14 @@ pub struct GuardedRaydiumClmmRoundTrip<'info> {
     #[account(constraint = intermediate_mint.key() != WRAPPED_SOL_MINT @ GuardError::SameTokenMint)]
     pub intermediate_mint: Account<'info, Mint>,
 
+    /// CHECK: The handler validates the Raydium CLMM owner, discriminator, canonical PDA, mints, vaults and pool status before CPI.
     /// Pool A: WSOL -> intermediate. The pool's stored mint order determines CPI direction.
     #[account(mut, owner = RAYDIUM_CLMM_PROGRAM_ID)]
     pub pool_a_state: UncheckedAccount<'info>,
+    /// CHECK: The handler validates this AMM config's owner, canonical PDA and relationship to pool A.
     #[account(owner = RAYDIUM_CLMM_PROGRAM_ID)]
     pub pool_a_amm_config: UncheckedAccount<'info>,
+    /// CHECK: The handler validates this observation account's owner and the key linked from pool A.
     #[account(mut, owner = RAYDIUM_CLMM_PROGRAM_ID)]
     pub pool_a_observation_state: UncheckedAccount<'info>,
     #[account(mut, token::mint = base_mint, token::authority = pool_a_state)]
@@ -2960,11 +2948,14 @@ pub struct GuardedRaydiumClmmRoundTrip<'info> {
     #[account(mut, token::mint = intermediate_mint, token::authority = pool_a_state)]
     pub pool_a_intermediate_vault: Account<'info, TokenAccount>,
 
+    /// CHECK: The handler validates the Raydium CLMM owner, discriminator, canonical PDA, mints, vaults and pool status before CPI.
     /// Pool B: intermediate -> WSOL.
     #[account(mut, owner = RAYDIUM_CLMM_PROGRAM_ID)]
     pub pool_b_state: UncheckedAccount<'info>,
+    /// CHECK: The handler validates this AMM config's owner, canonical PDA and relationship to pool B.
     #[account(owner = RAYDIUM_CLMM_PROGRAM_ID)]
     pub pool_b_amm_config: UncheckedAccount<'info>,
+    /// CHECK: The handler validates this observation account's owner and the key linked from pool B.
     #[account(mut, owner = RAYDIUM_CLMM_PROGRAM_ID)]
     pub pool_b_observation_state: UncheckedAccount<'info>,
     #[account(mut, token::mint = base_mint, token::authority = pool_b_state)]
