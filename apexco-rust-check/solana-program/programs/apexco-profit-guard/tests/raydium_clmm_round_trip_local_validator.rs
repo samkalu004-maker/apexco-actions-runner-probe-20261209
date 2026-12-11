@@ -1,8 +1,7 @@
 use anchor_lang::{
     solana_program::{
-        account_info::AccountInfo, entrypoint::ProgramResult,
-        program_error::ProgramError, program_option::COption, program_pack::Pack, pubkey::Pubkey,
-        system_program,
+        account_info::AccountInfo, entrypoint::ProgramResult, program_error::ProgramError,
+        program_option::COption, program_pack::Pack, pubkey::Pubkey, system_program,
     },
     InstructionData, ToAccountMetas,
 };
@@ -38,7 +37,9 @@ fn executable_account() -> SolanaAccount {
     SolanaAccount {
         lamports: 1,
         data: vec![],
-        owner: "BPFLoader2111111111111111111111111111111111".parse().unwrap(),
+        owner: "BPFLoader2111111111111111111111111111111111"
+            .parse()
+            .unwrap(),
         executable: true,
         rent_epoch: 0,
     }
